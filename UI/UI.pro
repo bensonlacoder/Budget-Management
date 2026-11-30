@@ -19,6 +19,9 @@ SOURCES += \
     mainui.cpp \
     planpage.cpp \
     profilepage.cpp \
+    profiletext.cpp \
+    formwidgets.cpp \
+    appwindow.cpp \
     purchasespage.cpp \
     lunchcatalog.cpp \
     scumenu.cpp
@@ -37,6 +40,9 @@ HEADERS += \
     mainui.h \
     planpage.h \
     profilepage.h \
+    profiletext.h \
+    formwidgets.h \
+    appwindow.h \
     purchasespage.h \
     scumenu.h
 
