@@ -50,6 +50,7 @@ FriendsPage::FriendsPage(const QString &accountName, const QString &friendId, QW
     requests->setObjectName("incomingRequests");
     auto *accept = new QPushButton(tr("&Accept"), incoming);
     auto *decline = new QPushButton(tr("D&ecline"), incoming);
+    AppStyle::markSecondary(decline);
     accept->setEnabled(false);
     decline->setEnabled(false);
     auto *actions = new QHBoxLayout;
