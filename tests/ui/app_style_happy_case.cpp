@@ -94,6 +94,14 @@ TEST_CASE("A secondary button is marked for the clear style") {
     CHECK(decline.property("secondary").toBool());
 }
 
+// Author: Nathan Gu
+TEST_CASE("A subtle button is marked for the soft gray-red style") {
+    QPushButton back("Back to sign in");
+    CHECK_FALSE(back.property("subtle").toBool());
+    AppStyle::markSubtle(&back);
+    CHECK(back.property("subtle").toBool());
+}
+
 TEST_CASE("A text role is set as a property the style sheet uses") {
     QLabel label("132.80 points");
     AppStyle::setTextRole(&label, "headline");

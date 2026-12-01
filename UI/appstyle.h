@@ -63,6 +63,9 @@ QColor logoColor(const QWidget *widget);
 // Buttons are Cardinal Red. This shows one as clear instead, for the gentler of two
 // choices, such as Decline beside Accept.
 void markSecondary(QPushButton *button);
+// Shows a button in a soft grayish red, for moving between screens or resending
+// something (Back to sign in, Resend code), so it isn't mistaken for the main action.
+void markSubtle(QPushButton *button);
 // Gives a label a step of the type scale instead of body text. Roles:
 // "headline" (18 pt bold, the page's key figure), "balance" (14 pt bold),
 // "figure" (12 pt bold) and "strong" (bold body text).

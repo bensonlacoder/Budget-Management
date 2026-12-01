@@ -113,6 +113,10 @@ AuthDialog::AuthDialog(QWidget *parent)
     codeButton->setObjectName("codeButton");
     forgotButton->setObjectName("forgotButton");
     forgotButton->setFlat(true);
+    // Only the main action (Sign in, Create account, Verify, Reset password) is
+    // Cardinal Red; moving between screens and resending codes are softer.
+    AppStyle::markSubtle(switchButton);
+    AppStyle::markSubtle(codeButton);
 
     form->addRow(tr("&Email"), email);
     form->addRow(tr("&Display name"), displayName);

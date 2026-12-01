@@ -185,6 +185,17 @@ TEST_CASE("A forgotten password is reset from the sign-in screen") {
 }
 
 // Author: Nathan Gu
+TEST_CASE("Only the main action is Cardinal Red; switching screens and codes are softer") {
+    TestAccountStore store;
+    AuthDialog dialog;
+    AuthForm form(dialog);
+    CHECK_FALSE(form.submit->property("subtle").toBool());
+    CHECK(form.toggle->property("subtle").toBool());
+    CHECK(form.sendCode->property("subtle").toBool());
+    CHECK(form.forgot->isFlat()); // Still a text link.
+}
+
+// Author: Nathan Gu
 TEST_CASE("The eye button shows and hides each password, and new screens start hidden") {
     TestAccountStore store;
     AuthDialog dialog;
