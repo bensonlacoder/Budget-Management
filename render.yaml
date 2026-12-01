@@ -1,0 +1,23 @@
+# Render Blueprint for the server. In Render: New > Blueprint, pick this repository.
+# Render asks for DATABASE_URL (marked sync: false): paste Neon's connection string.
+services:
+  - type: web
+    name: dining-points-server
+    runtime: python
+    plan: free
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false
+      # Public already: the same URL is built into UI/emailsender.h.
+      - key: EMAIL_SENDER_URL
+        value: https://script.google.com/macros/s/AKfycbwhc1UJliteH-c7c6jPYMhDJqEdFRTLVjWoRcuGFTmxC0dbmKmYYbCWOfwvs9Z8GvMB5A/exec
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_HOURS
+        value: "12"

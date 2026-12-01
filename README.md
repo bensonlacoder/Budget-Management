@@ -155,12 +155,25 @@ the code. Wait a minute, then try again."
 5. After editing the script later, use **Deploy > Manage deployments > Edit > New
    version** so the URL stays the same.
 
+## Hosted server
+
+Accounts, purchases and friends are stored on a hosted server
+([server/](server/README.md)): a FastAPI web API on Render with a Postgres database on
+Neon. The app signs in to the server and never connects to the database, so it holds
+no database password. See [SECURITY.md](SECURITY.md) for how accounts are protected.
+
+The server address is `ServerClient::DefaultUrl` in [UI/serverclient.h](UI/serverclient.h).
+To use another one, set the `DINING_POINTS_SERVER_URL` environment variable, or put
+`url=` under `[server]` in `server.ini` in the app's local data folder. With no
+address set, the app uses a local SQLite file instead, as described below. The tests
+always use the local file.
+
 ## Scope and limitations
 
-Accounts are stored in a SQLite database, `budget.sqlite`, in the app's local data
-folder (on Windows, `%LOCALAPPDATA%\DiningPointsBudget`). Passwords are stored as
-salted PBKDF2 hashes, and points are stored as whole cents. Accounts and friends exist
-only on that computer. Accounts from the earlier `accounts.json` file are **not**
+Without a server, accounts are stored in a SQLite database, `budget.sqlite`, in the
+app's local data folder (on Windows, `%LOCALAPPDATA%\DiningPointsBudget`). Passwords
+are stored as salted PBKDF2 hashes, and points are stored as whole cents. Accounts and
+friends then exist only on that computer. Accounts from the earlier `accounts.json` file are **not**
 carried over; create a new account. Only quarter dining plans are offered. Each account's days-left count is
 saved with the date you set it, and at sign-in it is reduced by the days that have
 passed since then (new accounts start at 77). The app does not connect to a real
@@ -220,8 +233,14 @@ again to confirm a passing run. Keep the submitted application branch passing.
   an account, verify its email, or reset a password.
 - `UI/emailsender.*`: send codes through the Apps Script web app (`apps-script/`).
 - `UI/localaccounts.*`: all saved data (accounts, balances, purchases, refunds,
-  corrections, plan settings, friends) in SQLite. Pages call only
-  these functions and never open the database themselves.
+  corrections, plan settings, friends). Pages call only these functions and never
+  open storage themselves. Each function uses the server when one is set, otherwise
+  the local SQLite file.
+- `UI/remoteaccounts.*` and `UI/serverclient.*`: the server versions of those functions,
+  and the HTTPS requests they send.
+- `server/`: the hosted server and its tests ([server/README.md](server/README.md)).
+- `render.yaml`: how Render deploys the server.
+- `SECURITY.md`: how accounts and data are protected.
 - `UI/purchasespage.*`: log and remove purchases and show opening hours.
 - `UI/scumenu.*` and `UI/lunchcatalog.cpp`: SCU locations, menu prices and hours parsing.
 - `UI/friendspage.*`: the Friends tab; send, accept and view friend requests, see sent requests still

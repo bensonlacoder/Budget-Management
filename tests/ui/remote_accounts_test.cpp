@@ -1,0 +1,154 @@
+// Tests for the app's side of the hosted server (ServerClient and RemoteAccounts), with
+// a fake server in place of the network. The server itself is tested in server/tests.
+// Author: Nathan Gu
+
+#include "doctest.h"
+#include "localaccounts.h"
+#include "remoteaccounts.h"
+#include "serverclient.h"
+
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QList>
+
+using LocalAccounts::Result;
+using ServerClient::Reply;
+
+namespace {
+struct Request {
+    QByteArray method;
+    QString path;
+    QJsonObject body;
+    QString token;
+};
+
+// Answers every request with `next` and records what was sent.
+struct FakeServer {
+    QList<Request> requests;
+    Reply next{true, 200, {{"result", "Success"}}};
+
+    FakeServer() {
+        RemoteAccounts::forgetSessions();
+        ServerClient::setTransport([this](const QByteArray &method, const QString &path,
+                                          const QJsonObject &body, const QString &token) {
+            requests.append({method, path, body, token});
+            return next;
+        });
+    }
+    ~FakeServer() {
+        ServerClient::setTransport({});
+        RemoteAccounts::forgetSessions();
+    }
+    FakeServer(const FakeServer &) = delete;
+    FakeServer &operator=(const FakeServer &) = delete;
+
+    // Signs in as account "acct-1" with token "tok-1".
+    LocalAccounts::Profile signIn() {
+        next = {true, 200, {{"result", "Success"}, {"token", "tok-1"},
+                            {"profile", QJsonObject{{"accountId", "acct-1"},
+                                                    {"email", "a@scu.edu"},
+                                                    {"displayName", "A"},
+                                                    {"balance", 12.5},
+                                                    {"remainingDays", 30},
+                                                    {"daysCountedOn", QDate::currentDate()
+                                                                          .addDays(-2)
+                                                                          .toString(Qt::ISODate)}}}}};
+        LocalAccounts::Profile profile;
+        REQUIRE(LocalAccounts::signIn("a@scu.edu", "password1", profile) == Result::Success);
+        next = {true, 200, {{"result", "Success"}}};
+        return profile;
+    }
+};
+}
+
+TEST_CASE("Signing in through the server keeps the token for later calls") {
+    FakeServer server;
+    const auto profile = server.signIn();
+    CHECK(profile.accountId == "acct-1");
+    CHECK(profile.balance == 12.5);
+    CHECK(profile.remainingDays == 28); // Counted two days ago.
+    CHECK(server.requests.last().path == "/sessions");
+    CHECK(server.requests.last().token.isEmpty());
+
+    double balance = 0.0;
+    server.next = {true, 200, {{"result", "Success"}, {"newBalance", 2.5}}};
+    REQUIRE(LocalAccounts::recordPurchase("acct-1", {QDate(2026, 1, 5), "Benson", "Lunch", 10.0},
+                                          balance)
+            == Result::Success);
+    CHECK(balance == 2.5);
+    const Request &sent = server.requests.last();
+    CHECK(sent.method == "POST");
+    CHECK(sent.path == "/me/purchases");
+    CHECK(sent.token == "tok-1");
+    CHECK(sent.body.value("date").toString() == "2026-01-05");
+    // The account ID is never sent: the server takes it from the token.
+    CHECK_FALSE(sent.body.contains("account"));
+}
+
+TEST_CASE("Calls for an account that isn't signed in send nothing") {
+    FakeServer server;
+    LocalAccounts::Profile profile;
+    CHECK_FALSE(LocalAccounts::loadProfile("someone-else", profile));
+    CHECK(server.requests.isEmpty());
+}
+
+TEST_CASE("An expired token is forgotten, so the user signs in again") {
+    FakeServer server;
+    server.signIn();
+    server.next = {true, 401, {{"result", "StorageError"}}};
+    LocalAccounts::Profile profile;
+    CHECK_FALSE(LocalAccounts::loadProfile("acct-1", profile));
+    const int sent = server.requests.size();
+    CHECK_FALSE(LocalAccounts::loadProfile("acct-1", profile));
+    CHECK(server.requests.size() == sent);
+}
+
+TEST_CASE("Signing out tells the server and forgets the token") {
+    FakeServer server;
+    server.signIn();
+    LocalAccounts::signOut("acct-1");
+    CHECK(server.requests.last().method == "DELETE");
+    CHECK(server.requests.last().path == "/sessions/current");
+    CHECK(server.requests.last().token == "tok-1");
+    LocalAccounts::Profile profile;
+    CHECK_FALSE(LocalAccounts::loadProfile("acct-1", profile));
+}
+
+TEST_CASE("Server replies become the same results as before") {
+    FakeServer server;
+    server.next = {true, 200, {{"result", "IncorrectCredentials"}}};
+    LocalAccounts::Profile profile;
+    CHECK(LocalAccounts::signIn("a@scu.edu", "wrong-pass", profile)
+          == Result::IncorrectCredentials);
+    server.next = {true, 429, {{"result", "TooManyAttempts"}}};
+    CHECK(LocalAccounts::signIn("a@scu.edu", "wrong-pass", profile) == Result::TooManyAttempts);
+    server.next = {false, 0, {}};
+    CHECK(LocalAccounts::sendVerificationCode("a@scu.edu") == Result::StorageError);
+    server.next = {true, 200, {{"result", "SomethingNew"}}};
+    CHECK(LocalAccounts::verifyEmail("a@scu.edu", "123456") == Result::StorageError);
+    CHECK(RemoteAccounts::resultFrom("RefundBeforePurchase") == Result::RefundBeforePurchase);
+}
+
+TEST_CASE("IDs that could change the URL are refused before sending") {
+    FakeServer server;
+    server.signIn();
+    const int sent = server.requests.size();
+    double balance = 0.0;
+    LocalAccounts::Purchase purchase{QDate(2026, 1, 5), "Benson", "Lunch", 1.0, "../accounts"};
+    CHECK(LocalAccounts::removePurchase("acct-1", purchase, balance)
+          == Result::PurchaseUnavailable);
+    CHECK(LocalAccounts::removeRefund("acct-1", "a/b", balance) == Result::RefundUnavailable);
+    CHECK(server.requests.size() == sent);
+}
+
+TEST_CASE("Only https servers are used, except one on this computer") {
+    ServerClient::setUrlOverride(QUrl("http://example.com"));
+    CHECK(ServerClient::url().isEmpty());
+    CHECK_FALSE(ServerClient::enabled());
+    ServerClient::setUrlOverride(QUrl("https://example.com"));
+    CHECK(ServerClient::url() == QUrl("https://example.com"));
+    ServerClient::setUrlOverride(QUrl("http://localhost:8000"));
+    CHECK(ServerClient::enabled());
+    ServerClient::setUrlOverride(QUrl());
+    CHECK_FALSE(ServerClient::enabled());
+}

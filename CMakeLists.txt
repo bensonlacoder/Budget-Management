@@ -19,6 +19,8 @@ file(GLOB TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
 set(PURCHASE_SOURCES UI/purchasespage.cpp UI/purchasespage.h UI/scumenu.cpp UI/scumenu.h
     UI/lunchcatalog.cpp UI/localaccounts.cpp UI/localaccounts.h
     UI/emailsender.cpp UI/emailsender.h
+    UI/serverclient.cpp UI/serverclient.h
+    UI/remoteaccounts.cpp UI/remoteaccounts.h
     UI/appstyle.cpp UI/appstyle.h)
 
 # Main window and tab pages, shared by the app and the UI tests.

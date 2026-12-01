@@ -10,7 +10,9 @@
 #include <array>
 
 // All saved account data goes through these functions; pages never open storage
-// directly. Data lives in a SQLite database in the app's local data folder.
+// directly. When a server is set (see ServerClient), data lives on the hosted server and
+// each function calls it through RemoteAccounts. Otherwise data lives in a SQLite
+// database in the app's local data folder, which the tests use.
 //
 // `account` is the opaque ID in Profile::accountId, returned by create() and signIn().
 // It never changes, even when the user changes their email.
@@ -43,7 +45,8 @@ enum class Result {
     CodeExpired,         // Older than CodeLifetimeMinutes; request a new one.
     CodeNotSent,         // The email sender could not be reached.
     CodeRequired,        // Right password, but two-step sign-in also needs an emailed code.
-    StorageError        // The database could not be opened, read or written.
+    TooManyAttempts,     // The server refused for now: too many tries in a short time.
+    StorageError        // The database or server could not be reached, read or written.
 };
 
 // Days left in the budgeting period, including today. Matches Budget's 0 to 90 range.
@@ -157,6 +160,9 @@ Result updateProfile(const QString &account, const QString &displayName, const Q
 // IncorrectCredentials if currentPassword is wrong; ShortPassword if the new one is too short.
 Result changePassword(const QString &account, const QString &currentPassword,
                       const QString &newPassword);
+// Ends the account's sign-in on the server, so its token stops working. Does nothing
+// without a server.
+void signOut(const QString &account);
 // Closes the database so its file can be moved or deleted (tests, shutdown).
 // The next call to any function opens it again.
 void closeStorage();
