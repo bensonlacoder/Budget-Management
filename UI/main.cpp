@@ -67,7 +67,9 @@ int main(int argc, char *argv[]) {
         QObject::connect(profilePage, &ProfilePage::balanceUpdated, plan, &PlanPage::refresh);
         QObject::connect(profilePage, &ProfilePage::balanceUpdated, charts, &ChartsPage::refresh);
         QObject::connect(profilePage, &ProfilePage::daysUpdated, plan, &PlanPage::refresh);
-        QObject::connect(profilePage, &ProfilePage::signOutRequested, window, [&auth, window] {
+        QObject::connect(profilePage, &ProfilePage::signOutRequested, window,
+                         [&auth, window, accountName] {
+            LocalAccounts::signOut(accountName); // The server forgets this sign-in.
             auth.reset();
             auth.show();
             window->hide();

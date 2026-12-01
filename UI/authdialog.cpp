@@ -478,6 +478,9 @@ void AuthDialog::showError(Result result) {
     case Result::CodeNotSent:
         message->setText(tr("Couldn't send the code. Wait a minute, then try again."));
         break;
+    case Result::TooManyAttempts:
+        message->setText(tr("Too many tries. Wait 15 minutes, then try again."));
+        break;
     default:
         message->setText(tr("Could not open the account database. Try again."));
         break;

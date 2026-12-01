@@ -20,6 +20,8 @@ SOURCES += \
     planpage.cpp \
     profilepage.cpp \
     purchasespage.cpp \
+    remoteaccounts.cpp \
+    serverclient.cpp \
     lunchcatalog.cpp \
     scumenu.cpp
 
@@ -33,6 +35,8 @@ HEADERS += \
     chartspage.h \
     emailsender.h \
     friendspage.h \
+    remoteaccounts.h \
+    serverclient.h \
     localaccounts.h \
     mainui.h \
     planpage.h \

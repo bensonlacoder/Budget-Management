@@ -3,6 +3,7 @@
 
 #include "emailsender.h"
 #include "localaccounts.h"
+#include "serverclient.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -37,6 +38,8 @@ struct TestAccountStore {
 
     TestAccountStore() {
         current() = this;
+        // Always the local SQLite file, even on a computer with a server configured.
+        ServerClient::setUrlOverride(QUrl());
         QCoreApplication::setApplicationName(
             "DiningPointsTest-" + QUuid::createUuid().toString(QUuid::WithoutBraces));
         EmailSender::setSender([this](const QString &email, const QString &code,

@@ -1,5 +1,7 @@
 #include "localaccounts.h"
 #include "emailsender.h"
+#include "remoteaccounts.h"
+#include "serverclient.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -505,6 +507,9 @@ const QList<DiningPlan> &diningPlans() {
 
 Result create(const QString &email, const QString &password, const QString &displayName,
               const QString &diningPlanId, Profile &profile) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::create(email, password, displayName, diningPlanId, profile);
+    }
     const QString address = normalizedEmail(email);
     if (!isValidEmail(address)) {
         return Result::InvalidEmail;
@@ -588,6 +593,9 @@ Result checkPassword(const QString &email, const QString &password, PasswordChec
 }
 
 Result signIn(const QString &email, const QString &password, Profile &profile) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::signIn(email, password, profile);
+    }
     PasswordCheck checked;
     const Result result = checkPassword(email, password, checked);
     if (result != Result::Success) {
@@ -604,11 +612,17 @@ Result signIn(const QString &email, const QString &password, Profile &profile) {
 }
 
 bool loadProfile(const QString &account, Profile &profile) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::loadProfile(account, profile);
+    }
     profile = {};
     return reading([&](QSqlDatabase &db) { return selectProfile(db, account, profile); });
 }
 
 Result updateProfile(const QString &account, const QString &displayName, const QString &email) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::updateProfile(account, displayName, email);
+    }
     const QString name = displayName.trimmed();
     if (!isValidDisplayName(name)) {
         return Result::InvalidDisplayName;
@@ -633,6 +647,9 @@ Result updateProfile(const QString &account, const QString &displayName, const Q
 
 Result changePassword(const QString &account, const QString &currentPassword,
                       const QString &newPassword) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::changePassword(account, currentPassword, newPassword);
+    }
     if (newPassword.size() < MinPasswordLength) {
         return Result::ShortPassword;
     }
@@ -667,6 +684,12 @@ Result changePassword(const QString &account, const QString &currentPassword,
     });
 }
 
+void signOut(const QString &account) {
+    if (ServerClient::enabled()) {
+        RemoteAccounts::signOut(account);
+    }
+}
+
 void closeStorage() {
     if (!QSqlDatabase::contains(CONNECTION)) {
         return;
@@ -681,6 +704,9 @@ void closeStorage() {
 // ---- Balance and days left ----
 
 bool saveBalance(const QString &account, double previous, double next) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::saveBalance(account, previous, next);
+    }
     if (!validAmount(next, true)) {
         return false;
     }
@@ -696,6 +722,9 @@ bool saveBalance(const QString &account, double previous, double next) {
 
 Result correctBalance(const QString &account, CorrectionMode mode, double amount,
                       double &newBalance) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::correctBalance(account, mode, amount, newBalance);
+    }
     if (!validAmount(amount, mode == CorrectionMode::Set)) {
         return Result::InvalidAmount;
     }
@@ -741,6 +770,9 @@ int remainingDaysOn(int savedDays, const QDate &savedOn, const QDate &today) {
 }
 
 bool saveRemainingDays(const QString &account, int days, const QDate &countedOn) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::saveRemainingDays(account, days, countedOn);
+    }
     if (days < 0 || days > MaxRemainingDays || !countedOn.isValid()) {
         return false;
     }
@@ -756,6 +788,9 @@ bool saveRemainingDays(const QString &account, int days, const QDate &countedOn)
 }
 
 Result clearDaysCorrection(const QString &account) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::clearDaysCorrection(account);
+    }
     return inTransaction([&](QSqlDatabase &db) {
         QSqlQuery query(db);
         if (!run(query, QStringLiteral("UPDATE accounts SET remaining_days = ?, days_counted_on = ?,"
@@ -770,6 +805,9 @@ Result clearDaysCorrection(const QString &account) {
 // ---- Purchases, refunds and history ----
 
 Result recordPurchase(const QString &account, const Purchase &purchase, double &newBalance) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::recordPurchase(account, purchase, newBalance);
+    }
     const QString location = purchase.location.trimmed();
     const QString item = purchase.item.trimmed();
     if (!validPurchaseText(purchase.date, location, item) || !validAmount(purchase.points, false)) {
@@ -797,6 +835,9 @@ Result recordPurchase(const QString &account, const Purchase &purchase, double &
 }
 
 Result editPurchase(const QString &account, const Purchase &updatedPurchase, double &newBalance) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::editPurchase(account, updatedPurchase, newBalance);
+    }
     const QString location = updatedPurchase.location.trimmed();
     const QString item = updatedPurchase.item.trimmed();
     if (!validPurchaseText(updatedPurchase.date, location, item)
@@ -844,6 +885,9 @@ Result editPurchase(const QString &account, const Purchase &updatedPurchase, dou
 }
 
 Result removePurchase(const QString &account, const Purchase &purchase, double &newBalance) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::removePurchase(account, purchase, newBalance);
+    }
     double updated = 0.0;
     const Result result = inTransaction([&](QSqlDatabase &db) {
         qint64 points = 0;
@@ -870,6 +914,9 @@ Result removePurchase(const QString &account, const Purchase &purchase, double &
 }
 
 bool loadPurchases(const QString &account, QList<Purchase> &purchases) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::loadPurchases(account, purchases);
+    }
     purchases.clear();
     return reading([&](QSqlDatabase &db) {
         if (!exists(db, QStringLiteral("SELECT 1 FROM accounts WHERE id = ?"), {account})) {
@@ -893,6 +940,9 @@ bool loadPurchases(const QString &account, QList<Purchase> &purchases) {
 }
 
 Result recordRefund(const QString &account, const Refund &refund, double &newBalance) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::recordRefund(account, refund, newBalance);
+    }
     const QString note = refund.note.trimmed();
     if (!validRefundText(refund.date, note)) {
         return Result::InvalidPurchase;
@@ -927,6 +977,9 @@ Result recordRefund(const QString &account, const Refund &refund, double &newBal
 }
 
 Result editRefund(const QString &account, const Refund &updatedRefund, double &newBalance) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::editRefund(account, updatedRefund, newBalance);
+    }
     const QString note = updatedRefund.note.trimmed();
     if (!validRefundText(updatedRefund.date, note)) {
         return Result::InvalidPurchase;
@@ -972,6 +1025,9 @@ Result editRefund(const QString &account, const Refund &updatedRefund, double &n
 }
 
 Result removeRefund(const QString &account, const QString &refundId, double &newBalance) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::removeRefund(account, refundId, newBalance);
+    }
     double updated = 0.0;
     const Result result = inTransaction([&](QSqlDatabase &db) {
         QSqlQuery query(db);
@@ -999,6 +1055,9 @@ Result removeRefund(const QString &account, const QString &refundId, double &new
 }
 
 bool loadHistory(const QString &account, QList<HistoryEntry> &history) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::loadHistory(account, history);
+    }
     history.clear();
     QList<std::pair<qint64, HistoryEntry>> rows;
     const bool loaded = reading([&](QSqlDatabase &db) {
@@ -1060,6 +1119,9 @@ bool loadHistory(const QString &account, QList<HistoryEntry> &history) {
 }
 
 bool loadLastUpdated(const QString &account, QDateTime &lastUpdated) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::loadLastUpdated(account, lastUpdated);
+    }
     lastUpdated = {};
     return reading([&](QSqlDatabase &db) {
         QSqlQuery query(db);
@@ -1075,6 +1137,9 @@ bool loadLastUpdated(const QString &account, QDateTime &lastUpdated) {
 // ---- Plan tab ----
 
 bool loadPlanSettings(const QString &account, PlanSettings &settings) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::loadPlanSettings(account, settings);
+    }
     settings = {};
     return reading([&](QSqlDatabase &db) {
         QSqlQuery query(db);
@@ -1092,6 +1157,9 @@ bool loadPlanSettings(const QString &account, PlanSettings &settings) {
 }
 
 Result savePlanSettings(const QString &account, const PlanSettings &settings) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::savePlanSettings(account, settings);
+    }
     const bool validHabits = std::all_of(settings.habits.cbegin(), settings.habits.cend(),
                                          [](int meals) { return meals >= 0 && meals <= MaxMealsPerDay; });
     if (!validAmount(settings.reserveGoal, true) || !validHabits) {
@@ -1112,6 +1180,9 @@ Result savePlanSettings(const QString &account, const PlanSettings &settings) {
 // ---- Friends ----
 
 bool loadFriends(const QString &account, Friends &friends) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::loadFriends(account, friends);
+    }
     friends = {};
     return reading([&](QSqlDatabase &db) {
         if (!exists(db, QStringLiteral("SELECT 1 FROM accounts WHERE id = ?"), {account})) {
@@ -1150,6 +1221,9 @@ bool loadFriends(const QString &account, Friends &friends) {
 }
 
 Result sendRequest(const QString &account, const QString &friendId) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::sendRequest(account, friendId);
+    }
     return inTransaction([&](QSqlDatabase &db) {
         if (!exists(db, QStringLiteral("SELECT 1 FROM accounts WHERE id = ?"), {account})) {
             return Result::StorageError;
@@ -1182,6 +1256,9 @@ Result sendRequest(const QString &account, const QString &friendId) {
 }
 
 Result respondToRequest(const QString &account, const QString &friendId, bool accept) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::respondToRequest(account, friendId, accept);
+    }
     return inTransaction([&](QSqlDatabase &db) {
         if (!exists(db, QStringLiteral("SELECT 1 FROM accounts WHERE id = ?"), {account})) {
             return Result::StorageError;
@@ -1210,6 +1287,9 @@ Result respondToRequest(const QString &account, const QString &friendId, bool ac
 }
 
 Result removeFriend(const QString &account, const QString &friendId) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::removeFriend(account, friendId);
+    }
     return inTransaction([&](QSqlDatabase &db) {
         const QString other = accountByFriendId(db, friendId);
         if (other.isEmpty()) {
@@ -1360,10 +1440,16 @@ Result useCode(const QString &email, const QString &purpose, const QString &code
 }
 
 Result sendVerificationCode(const QString &email) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::sendVerificationCode(email);
+    }
     return issueCode(email, VERIFY);
 }
 
 Result verifyEmail(const QString &email, const QString &code) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::verifyEmail(email, code);
+    }
     return useCode(email, VERIFY, code, [](QSqlDatabase &db, const QString &account) {
         QSqlQuery query(db);
         return run(query, QStringLiteral("UPDATE accounts SET email_verified = 1 WHERE id = ?"), {account})
@@ -1373,6 +1459,10 @@ Result verifyEmail(const QString &email, const QString &code) {
 }
 
 void cancelSignUp(const QString &email) {
+    if (ServerClient::enabled()) {
+        RemoteAccounts::cancelSignUp(email);
+        return;
+    }
     inTransaction([&](QSqlDatabase &db) {
         QSqlQuery query(db);
         return run(query, QStringLiteral("DELETE FROM accounts WHERE email = ? AND email_verified = 0"),
@@ -1383,10 +1473,16 @@ void cancelSignUp(const QString &email) {
 }
 
 Result sendPasswordResetCode(const QString &email) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::sendPasswordResetCode(email);
+    }
     return issueCode(email, RESET);
 }
 
 Result resetPassword(const QString &email, const QString &code, const QString &newPassword) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::resetPassword(email, code, newPassword);
+    }
     if (newPassword.size() < MinPasswordLength) {
         return Result::ShortPassword;
     }
@@ -1405,6 +1501,9 @@ Result resetPassword(const QString &email, const QString &code, const QString &n
 // ---- Two-step sign-in ----
 
 Result setTwoStepSignIn(const QString &account, bool enabled) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::setTwoStepSignIn(account, enabled);
+    }
     return inTransaction([&](QSqlDatabase &db) {
         QSqlQuery query(db);
         if (!run(query, QStringLiteral("UPDATE accounts SET two_step = ? WHERE id = ?"),
@@ -1416,6 +1515,9 @@ Result setTwoStepSignIn(const QString &account, bool enabled) {
 }
 
 Result sendSignInCode(const QString &email, const QString &password) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::sendSignInCode(email, password);
+    }
     PasswordCheck checked;
     const Result result = checkPassword(email, password, checked);
     return result == Result::Success ? issueCode(email, SIGN_IN) : result;
@@ -1423,6 +1525,9 @@ Result sendSignInCode(const QString &email, const QString &password) {
 
 Result finishSignIn(const QString &email, const QString &password, const QString &code,
                     Profile &profile) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::finishSignIn(email, password, code, profile);
+    }
     // The password is checked first so a wrong one doesn't use up a code attempt.
     PasswordCheck checked;
     const Result result = checkPassword(email, password, checked);
