@@ -27,7 +27,10 @@ set(PAGE_SOURCES UI/mainui.cpp UI/mainui.h UI/mainui.ui UI/resources.qrc
     UI/friendspage.cpp UI/friendspage.h
     UI/planpage.cpp UI/planpage.h
     UI/chartspage.cpp UI/chartspage.h
-    UI/profilepage.cpp UI/profilepage.h)
+    UI/profilepage.cpp UI/profilepage.h
+    UI/profiletext.cpp UI/profiletext.h
+    UI/formwidgets.cpp UI/formwidgets.h
+    UI/appwindow.cpp UI/appwindow.h)
 
 add_executable(app ${APP_SOURCES} UI/main.cpp ${PAGE_SOURCES} ${PURCHASE_SOURCES})
 target_link_libraries(app PRIVATE Qt6::Widgets Qt6::Sql Qt6::Network)
