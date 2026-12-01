@@ -19,6 +19,9 @@ SOURCES += \
     mainui.cpp \
     planpage.cpp \
     profilepage.cpp \
+    profiletext.cpp \
+    formwidgets.cpp \
+    appwindow.cpp \
     purchasespage.cpp \
     remoteaccounts.cpp \
     serverclient.cpp \
@@ -41,6 +44,9 @@ HEADERS += \
     mainui.h \
     planpage.h \
     profilepage.h \
+    profiletext.h \
+    formwidgets.h \
+    appwindow.h \
     purchasespage.h \
     scumenu.h
 

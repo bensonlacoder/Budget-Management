@@ -10,6 +10,7 @@
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -41,6 +42,20 @@ signals:
     void signOutRequested();
 
 private:
+    // Each section of the page is built, and its buttons connected, by one function.
+    QGroupBox *buildAccountSection(QWidget *parent);
+    QGroupBox *buildPointsSection(QWidget *parent);
+    QGroupBox *buildDaysSection(QWidget *parent);
+    QGroupBox *buildPasswordSection(QWidget *parent);
+    QGroupBox *buildSignInSection(QWidget *parent);
+    void placeInScrollArea(QWidget *content);
+    void startDateClock();
+
+    // Parts of refresh(), one per section.
+    void showAccount();
+    void showPoints();
+    void showDays();
+
     void loadEditors();
     void saveProfile();
     void copyFriendId();
@@ -48,9 +63,8 @@ private:
     void correctDays();
     void resetDays();
     void changePassword();
+    void clearPasswords();
     void setTwoStepSignIn(bool on);
-    static void showMessage(QLabel *label, const QString &text, bool error);
-    static QString formatPoints(double points);
 
     const QString accountName;
     LocalAccounts::Profile profile;

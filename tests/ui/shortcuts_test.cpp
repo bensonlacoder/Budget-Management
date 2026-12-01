@@ -16,9 +16,14 @@
 #include <QLabel>
 #include <QTabWidget>
 
+// Defined in Qt GUI. macOS turns Alt+letter shortcuts off, so QKeySequence::mnemonic()
+// returns nothing there; the test turns them on to check the same letters on every OS.
+Q_GUI_EXPORT void qt_set_sequence_auto_mnemonic(bool enabled);
+
 namespace {
 // The Alt+letter a label or button text gives, or an empty string if it has none.
 QString mnemonicOf(const QString &text) {
+    qt_set_sequence_auto_mnemonic(true);
     return QKeySequence::mnemonic(text).toString();
 }
 
@@ -59,6 +64,7 @@ TEST_CASE("No label shows a literal & and no two main window shortcuts share a l
     for (int index = 0; index < tabs->count(); ++index) {
         everywhere.insert(mnemonicOf(tabs->tabText(index)), tabs->tabText(index));
     }
+    everywhere.remove(QString()); // A tab without a shortcut can't clash.
     for (const QString &key : everywhere.uniqueKeys()) {
         const std::string shortcut = key.toStdString();
         CAPTURE(shortcut);
