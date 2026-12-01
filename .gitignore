@@ -8,3 +8,9 @@ Thumbs.db
 
 # Email sender settings (T15): contains the shared secret.
 email-sender.ini
+
+# Server: local settings with the database password, and Python files.
+server/.env
+server/.venv/
+__pycache__/
+.pytest_cache/
