@@ -20,7 +20,9 @@ class AuthDialog : public QDialog {
 
 public:
     explicit AuthDialog(QWidget *parent = nullptr);
-    void reset();
+    // Clears everything and shows the sign-in screen, with `notice` (if any) below the
+    // fields, for example after the account was deleted.
+    void reset(const QString &notice = {});
     // The signed-in account's ID (Profile::accountId), passed to every storage call.
     QString accountName() const;
     const LocalAccounts::Profile &profile() const;

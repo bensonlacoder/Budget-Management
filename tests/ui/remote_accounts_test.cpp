@@ -14,6 +14,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QCoreApplication>
+#include <QLabel>
 #include <QLineEdit>
 #include <QList>
 #include <QPointer>
@@ -165,6 +166,56 @@ TEST_CASE("Signing out from the main window ends the session on the server") {
     LocalAccounts::Profile loaded;
     CHECK_FALSE(LocalAccounts::loadProfile("acct-1", loaded));
     CHECK(server.requests.size() == sent);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    delete window.data();
+}
+
+// Author: Nathan Gu
+TEST_CASE("Deleting an account sends the password and forgets the token only on success") {
+    FakeServer server;
+    server.signIn();
+
+    server.next = {true, 200, {{"result", "IncorrectCredentials"}}};
+    CHECK(LocalAccounts::deleteAccount("acct-1", "wrong-password")
+          == Result::IncorrectCredentials);
+    const Request &sent = server.requests.last();
+    CHECK(sent.method == "POST");
+    CHECK(sent.path == "/me/delete");
+    CHECK(sent.token == "tok-1");
+    CHECK(sent.body.value("password").toString() == "wrong-password");
+    CHECK_FALSE(sent.body.contains("account"));
+
+    server.next = {true, 429, {{"result", "TooManyAttempts"}}};
+    CHECK(LocalAccounts::deleteAccount("acct-1", "password1") == Result::TooManyAttempts);
+
+    // Still signed in after a refusal, so the user can try again.
+    server.next = {true, 200, {{"result", "Success"}}};
+    REQUIRE(LocalAccounts::deleteAccount("acct-1", "password1") == Result::Success);
+    // The token is gone, so nothing more is sent for that account.
+    const qsizetype count = server.requests.size();
+    LocalAccounts::Profile profile;
+    CHECK_FALSE(LocalAccounts::loadProfile("acct-1", profile));
+    CHECK(server.requests.size() == count);
+}
+
+// Author: Nathan Gu
+TEST_CASE("After deleting the account the window returns to sign-in and says so") {
+    FakeServer server;
+    AuthDialog auth;
+    auth.findChild<QLineEdit *>("emailEdit")->setText("a@scu.edu");
+    auth.findChild<QLineEdit *>("passwordEdit")->setText("password1");
+    server.next = FakeServer::signInReply();
+    auth.findChild<QPushButton *>("submitButton")->click();
+    REQUIRE(auth.result() == QDialog::Accepted);
+    server.next = {true, 200, {{"result", "Success"}}};
+
+    QPointer<MainUI> window = openMainWindow(auth);
+    auto *profile = window->findChild<ProfilePage *>();
+    REQUIRE(profile);
+    emit profile->accountDeleted();
+    CHECK(auth.isVisible());
+    CHECK(auth.findChild<QLabel *>("authMessage")->text() == "Your account was deleted.");
+    CHECK(auth.findChild<QLineEdit *>("emailEdit")->text().isEmpty());
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     delete window.data();
 }

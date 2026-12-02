@@ -1,5 +1,7 @@
-"""Sign-up, verification, sign-in, two-step sign-in and password reset."""
+"""Sign-up, verification, sign-in, two-step sign-in, password reset and deleting an
+account."""
 
+from app import db
 from conftest import PASSWORD, sign_up
 
 
@@ -113,3 +115,81 @@ def test_profile_changes_keep_emails_unique(client, mailbox, alice, bob):
     saved = client.put("/me", headers=headers, json={"displayName": "Al", "email": "al@scu.edu"})
     assert saved.json()["result"] == "Success"
     assert client.get("/me", headers=headers).json()["profile"]["displayName"] == "Al"
+
+
+# ---- Deleting an account ----
+
+def delete(client, headers, password):
+    return client.post("/me/delete", headers=headers, json={"password": password})
+
+
+# Author: Nathan Gu
+def test_deleting_an_account_removes_it_and_everything_saved_with_it(client, mailbox, alice, bob):
+    headers, profile = alice
+    bob_headers, _ = bob
+    assert client.post("/me/purchases", headers=headers,
+                       json={"date": "2026-11-20", "location": "Benson", "item": "Burrito",
+                             "points": 12.5}).json()["result"] == "Success"
+    assert client.post("/me/balance/corrections", headers=headers,
+                       json={"mode": "Subtract", "amount": 5}).json()["result"] == "Success"
+    assert client.post("/me/friends/requests", headers=bob_headers,
+                       json={"friendId": profile["friendId"]}).json()["result"] == "Success"
+
+    assert delete(client, headers, PASSWORD).json()["result"] == "Success"
+
+    # Signed out everywhere, and the password no longer signs in.
+    assert client.get("/me", headers=headers).status_code == 401
+    assert client.post("/sessions", json={"email": "alice@scu.edu", "password": PASSWORD}) \
+        .json()["result"] == "IncorrectCredentials"
+    # Nothing is left behind, and Bob's pending request to Alice is gone.
+    with db.engine().connect() as conn:
+        for table in ("purchases", "corrections", "email_codes", "sessions"):
+            left = conn.execute(db.text(f"SELECT COUNT(*) FROM {table} WHERE account_id = :a"),
+                                {"a": profile["accountId"]}).scalar()
+            assert left == 0, table
+    assert client.get("/me/friends", headers=bob_headers).json()["friends"]["outgoing"] == []
+    # The email can be used for a new account.
+    sign_up(client, mailbox, "alice@scu.edu", "Alice again")
+
+
+# Author: Nathan Gu
+def test_deleting_an_account_ends_its_friendships(client, alice, bob):
+    headers, profile = alice
+    bob_headers, bob_profile = bob
+    client.post("/me/friends/requests", headers=headers, json={"friendId": bob_profile["friendId"]})
+    client.post("/me/friends/answers", headers=bob_headers,
+                json={"friendId": profile["friendId"], "accept": True})
+    assert len(client.get("/me/friends", headers=bob_headers).json()["friends"]["accepted"]) == 1
+
+    assert delete(client, headers, PASSWORD).json()["result"] == "Success"
+    assert client.get("/me/friends", headers=bob_headers).json()["friends"]["accepted"] == []
+
+
+# Author: Nathan Gu
+def test_deleting_an_account_needs_the_right_password(client, alice):
+    headers, _ = alice
+    assert delete(client, headers, "wrong-password").json()["result"] == "IncorrectCredentials"
+    assert delete(client, headers, "").json()["result"] == "IncorrectCredentials"
+    assert client.post("/me/delete", headers=headers, json={}).json()["result"] \
+        == "IncorrectCredentials"
+    # Nothing was deleted.
+    assert client.get("/me", headers=headers).json()["result"] == "Success"
+
+
+# Author: Nathan Gu
+def test_deleting_an_account_needs_a_token(client, alice):
+    assert client.post("/me/delete", json={"password": PASSWORD}).status_code == 401
+    assert client.post("/me/delete", headers={"Authorization": "Bearer made-up"},
+                       json={"password": PASSWORD}).status_code == 401
+
+
+# Author: Nathan Gu
+def test_password_guesses_to_delete_an_account_are_rate_limited(client, alice):
+    headers, _ = alice
+    for _ in range(10):
+        assert delete(client, headers, "wrong-password").json()["result"] \
+            == "IncorrectCredentials"
+    refused = delete(client, headers, PASSWORD)
+    assert refused.status_code == 429
+    assert refused.json()["result"] == "TooManyAttempts"
+    assert client.get("/me", headers=headers).json()["result"] == "Success"

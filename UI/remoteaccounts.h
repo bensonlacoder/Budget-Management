@@ -29,6 +29,8 @@ bool loadProfile(const QString &account, Profile &profile);
 Result updateProfile(const QString &account, const QString &displayName, const QString &email);
 Result changePassword(const QString &account, const QString &currentPassword,
                       const QString &newPassword);
+// On success the account's token is forgotten too, since the server has ended it.
+Result deleteAccount(const QString &account, const QString &password);
 
 bool saveBalance(const QString &account, double previous, double next);
 Result correctBalance(const QString &account, CorrectionMode mode, double amount,

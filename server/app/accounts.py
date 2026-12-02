@@ -196,6 +196,27 @@ def change_password(account: str, current_password: Optional[str], new_password:
     return db.in_transaction(work)[0]
 
 
+def delete_account(account: str, password: Optional[str]) -> str:
+    """Deletes the account and everything saved with it, after checking its password.
+    Every table refers to accounts with ON DELETE CASCADE, so one DELETE also removes
+    its purchases, refunds, corrections, friendships, friend requests, email codes and
+    sessions (signing it out everywhere)."""
+    row = db.reading(lambda conn: db.one(conn, "SELECT salt, hash FROM accounts WHERE id = :id",
+                                         id=account))
+    if row is None:
+        return STORAGE_ERROR
+    if not security.password_matches(password or "", row.salt, row.hash):
+        return INCORRECT_CREDENTIALS
+
+    def work(conn: Connection):
+        # Only delete the account whose password was checked, in case it just changed.
+        deleted = db.run(conn, "DELETE FROM accounts WHERE id = :id AND hash = :hash",
+                         id=account, hash=row.hash)
+        return (SUCCESS if deleted == 1 else INCORRECT_CREDENTIALS), None
+
+    return db.in_transaction(work)[0]
+
+
 def set_two_step(account: str, enabled: bool) -> str:
     def work(conn: Connection):
         changed = db.run(conn, "UPDATE accounts SET two_step = :on WHERE id = :id",

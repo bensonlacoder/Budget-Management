@@ -684,6 +684,40 @@ Result changePassword(const QString &account, const QString &currentPassword,
     });
 }
 
+Result deleteAccount(const QString &account, const QString &password) {
+    if (ServerClient::enabled()) {
+        return RemoteAccounts::deleteAccount(account, password);
+    }
+    QString saltHex;
+    QString hashHex;
+    if (!reading([&](QSqlDatabase &db) {
+            QSqlQuery query(db);
+            if (!run(query, QStringLiteral("SELECT salt, hash FROM accounts WHERE id = ?"), {account})
+                || !query.next()) {
+                return false;
+            }
+            saltHex = query.value(0).toString();
+            hashHex = query.value(1).toString();
+            return true;
+        })) {
+        return Result::StorageError;
+    }
+    if (!passwordMatches(password, saltHex, hashHex)) {
+        return Result::IncorrectCredentials;
+    }
+    return inTransaction([&](QSqlDatabase &db) {
+        QSqlQuery query(db);
+        // Every other table refers to accounts with ON DELETE CASCADE, so this one
+        // DELETE removes everything saved with the account. Only the account whose
+        // password was checked is deleted, in case another window just changed it.
+        if (!run(query, QStringLiteral("DELETE FROM accounts WHERE id = ? AND hash = ?"),
+                 {account, hashHex})) {
+            return Result::StorageError;
+        }
+        return query.numRowsAffected() == 1 ? Result::Success : Result::IncorrectCredentials;
+    });
+}
+
 void signOut(const QString &account) {
     if (ServerClient::enabled()) {
         RemoteAccounts::signOut(account);
