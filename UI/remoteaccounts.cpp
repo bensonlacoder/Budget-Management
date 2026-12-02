@@ -185,6 +185,7 @@ Result resultFrom(const QString &name) {
 
 void forgetSessions() {
     tokens().clear();
+    ServerClient::forgetSavedReplies();
 }
 
 // ---- Accounts ----
