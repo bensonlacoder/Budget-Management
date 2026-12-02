@@ -1,0 +1,325 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1630" height="1040" viewBox="0 0 1630 1040">
+<style>
+  text { font-family: "Segoe UI", Arial, sans-serif; fill: #1f2937; }
+  .title { font-size: 16px; font-weight: 700; fill: #fff; text-anchor: middle; }
+  .col { font-family: Consolas, "Courier New", monospace; font-size: 13px; }
+  .type { font-family: Consolas, "Courier New", monospace; font-size: 12px; fill: #6b7280; text-anchor: end; }
+  .key { font-family: Consolas, monospace; font-size: 11px; font-weight: 700; }
+  .note { font-size: 12px; fill: #6b7280; font-style: italic; }
+  .label { font-size: 12px; fill: #5b1a23; text-anchor: middle; font-style: italic; }
+  .rel { stroke: #5b1a23; stroke-width: 1.5; }
+  .head { font-size: 15px; font-weight: 700; }
+  .legend { font-size: 13px; }
+  .small { font-size: 12px; fill: #374151; }
+  .h1 { font-size: 26px; font-weight: 700; fill: #862633; }
+  .sub { font-size: 14px; fill: #4b5563; }
+</style>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="80" y="48" class="h1">Dining Points Budget: database (ER diagram)</text>
+<text x="80" y="74" class="sub">PostgreSQL on Neon, used through the server. Tables and columns match server/app/db.py.</text>
+<path d="M400 182.0 L640 182.0" fill="none" class="rel"/>
+<line x1="632" y1="175.0" x2="632" y2="189.0" class="rel"/>
+<line x1="626" y1="175.0" x2="626" y2="189.0" class="rel"/>
+<line x1="416" y1="182.0" x2="400" y2="174.0" class="rel"/>
+<line x1="416" y1="182.0" x2="400" y2="182.0" class="rel"/>
+<line x1="416" y1="182.0" x2="400" y2="190.0" class="rel"/>
+<circle cx="423" cy="182.0" r="5" fill="#fff" class="rel"/>
+<rect x="497.0" y="159.0" width="46.0" height="17" rx="4" fill="#fff"/>
+<text x="520.0" y="172.0" class="label">makes</text>
+<path d="M400 452.0 L640 452.0" fill="none" class="rel"/>
+<line x1="632" y1="445.0" x2="632" y2="459.0" class="rel"/>
+<line x1="626" y1="445.0" x2="626" y2="459.0" class="rel"/>
+<line x1="416" y1="452.0" x2="400" y2="444.0" class="rel"/>
+<line x1="416" y1="452.0" x2="400" y2="452.0" class="rel"/>
+<line x1="416" y1="452.0" x2="400" y2="460.0" class="rel"/>
+<circle cx="423" cy="452.0" r="5" fill="#fff" class="rel"/>
+<rect x="486.2" y="429.0" width="67.6" height="17" rx="4" fill="#fff"/>
+<text x="520.0" y="442.0" class="label">receives</text>
+<path d="M640 558 L520 558 L520 742.0 L400 742.0" fill="none" class="rel"/>
+<line x1="632" y1="551" x2="632" y2="565" class="rel"/>
+<line x1="626" y1="551" x2="626" y2="565" class="rel"/>
+<line x1="416" y1="742.0" x2="400" y2="734.0" class="rel"/>
+<line x1="416" y1="742.0" x2="400" y2="742.0" class="rel"/>
+<line x1="416" y1="742.0" x2="400" y2="750.0" class="rel"/>
+<circle cx="423" cy="742.0" r="5" fill="#fff" class="rel"/>
+<rect x="549.8" y="535" width="60.4" height="17" rx="4" fill="#fff"/>
+<text x="580" y="548" class="label">adjusts</text>
+<path d="M80 158.0 L40 158.0 L40 476.0 L80 476.0" fill="none" class="rel"/>
+<line x1="72" y1="151.0" x2="72" y2="165.0" class="rel"/>
+<circle cx="61" cy="158.0" r="5" fill="#fff" class="rel"/>
+<line x1="64" y1="476.0" x2="80" y2="468.0" class="rel"/>
+<line x1="64" y1="476.0" x2="80" y2="476.0" class="rel"/>
+<line x1="64" y1="476.0" x2="80" y2="484.0" class="rel"/>
+<circle cx="57" cy="476.0" r="5" fill="#fff" class="rel"/>
+<text x="32" y="317.0" class="label" transform="rotate(-90 32 317.0)">refunds</text>
+<path d="M970 158.0 L1220 158.0" fill="none" class="rel"/>
+<line x1="978" y1="151.0" x2="978" y2="165.0" class="rel"/>
+<line x1="984" y1="151.0" x2="984" y2="165.0" class="rel"/>
+<line x1="1204" y1="158.0" x2="1220" y2="150.0" class="rel"/>
+<line x1="1204" y1="158.0" x2="1220" y2="158.0" class="rel"/>
+<line x1="1204" y1="158.0" x2="1220" y2="166.0" class="rel"/>
+<circle cx="1197" cy="158.0" r="5" fill="#fff" class="rel"/>
+<rect x="1054.0" y="135.0" width="82.0" height="17" rx="4" fill="#fff"/>
+<text x="1095.0" y="148.0" class="label">has friend</text>
+<path d="M970 182.0 L1220 182.0" fill="none" class="rel"/>
+<line x1="978" y1="175.0" x2="978" y2="189.0" class="rel"/>
+<line x1="984" y1="175.0" x2="984" y2="189.0" class="rel"/>
+<line x1="1204" y1="182.0" x2="1220" y2="174.0" class="rel"/>
+<line x1="1204" y1="182.0" x2="1220" y2="182.0" class="rel"/>
+<line x1="1204" y1="182.0" x2="1220" y2="190.0" class="rel"/>
+<circle cx="1197" cy="182.0" r="5" fill="#fff" class="rel"/>
+<rect x="1057.6" y="184.0" width="74.8" height="17" rx="4" fill="#fff"/>
+<text x="1095.0" y="197.0" class="label">is friend</text>
+<path d="M970 308.0 L1220 308.0" fill="none" class="rel"/>
+<line x1="978" y1="301.0" x2="978" y2="315.0" class="rel"/>
+<line x1="984" y1="301.0" x2="984" y2="315.0" class="rel"/>
+<line x1="1204" y1="308.0" x2="1220" y2="300.0" class="rel"/>
+<line x1="1204" y1="308.0" x2="1220" y2="308.0" class="rel"/>
+<line x1="1204" y1="308.0" x2="1220" y2="316.0" class="rel"/>
+<circle cx="1197" cy="308.0" r="5" fill="#fff" class="rel"/>
+<rect x="1072.0" y="285.0" width="46.0" height="17" rx="4" fill="#fff"/>
+<text x="1095.0" y="298.0" class="label">sends</text>
+<path d="M970 332.0 L1220 332.0" fill="none" class="rel"/>
+<line x1="978" y1="325.0" x2="978" y2="339.0" class="rel"/>
+<line x1="984" y1="325.0" x2="984" y2="339.0" class="rel"/>
+<line x1="1204" y1="332.0" x2="1220" y2="324.0" class="rel"/>
+<line x1="1204" y1="332.0" x2="1220" y2="332.0" class="rel"/>
+<line x1="1204" y1="332.0" x2="1220" y2="340.0" class="rel"/>
+<circle cx="1197" cy="332.0" r="5" fill="#fff" class="rel"/>
+<rect x="1061.2" y="309.0" width="67.6" height="17" rx="4" fill="#fff"/>
+<text x="1095.0" y="322.0" class="label">receives</text>
+<path d="M970 488.0 L1220 488.0" fill="none" class="rel"/>
+<line x1="978" y1="481.0" x2="978" y2="495.0" class="rel"/>
+<line x1="984" y1="481.0" x2="984" y2="495.0" class="rel"/>
+<line x1="1204" y1="488.0" x2="1220" y2="480.0" class="rel"/>
+<line x1="1204" y1="488.0" x2="1220" y2="488.0" class="rel"/>
+<line x1="1204" y1="488.0" x2="1220" y2="496.0" class="rel"/>
+<circle cx="1197" cy="488.0" r="5" fill="#fff" class="rel"/>
+<rect x="1050.4" y="465.0" width="89.2" height="17" rx="4" fill="#fff"/>
+<text x="1095.0" y="478.0" class="label">verified by</text>
+<path d="M970 558 L1110 558 L1110 742.0 L1220 742.0" fill="none" class="rel"/>
+<line x1="978" y1="551" x2="978" y2="565" class="rel"/>
+<line x1="984" y1="551" x2="984" y2="565" class="rel"/>
+<line x1="1204" y1="742.0" x2="1220" y2="734.0" class="rel"/>
+<line x1="1204" y1="742.0" x2="1220" y2="742.0" class="rel"/>
+<line x1="1204" y1="742.0" x2="1220" y2="750.0" class="rel"/>
+<circle cx="1197" cy="742.0" r="5" fill="#fff" class="rel"/>
+<rect x="991.8" y="535" width="96.4" height="17" rx="4" fill="#fff"/>
+<text x="1040" y="548" class="label">signed in by</text>
+<rect x="643" y="113" width="330" height="468" rx="8" fill="#00000014"/>
+<rect x="640" y="110" width="330" height="468" rx="8" fill="#fff" stroke="#5b1a23" stroke-width="1.5"/>
+<path d="M640 146 V118 a8 8 0 0 1 8 -8 H962 a8 8 0 0 1 8 8 V146 Z" fill="#862633"/>
+<text x="805.0" y="134" class="title">accounts</text>
+<text x="650" y="162" class="key" fill="#8a6d00">PK</text>
+<text x="698" y="162" class="col" font-weight="700">id</text>
+<text x="960" y="162" class="type">TEXT</text>
+<rect x="641" y="170" width="328" height="24" fill="#f7eff0"/>
+<text x="650" y="186" class="key" fill="#4b5563">UQ</text>
+<text x="698" y="186" class="col">email</text>
+<text x="960" y="186" class="type">TEXT</text>
+<text x="698" y="210" class="col">salt</text>
+<text x="960" y="210" class="type">TEXT</text>
+<rect x="641" y="218" width="328" height="24" fill="#f7eff0"/>
+<text x="698" y="234" class="col">hash</text>
+<text x="960" y="234" class="type">TEXT</text>
+<text x="698" y="258" class="col">display_name</text>
+<text x="960" y="258" class="type">TEXT</text>
+<rect x="641" y="266" width="328" height="24" fill="#f7eff0"/>
+<text x="650" y="282" class="key" fill="#4b5563">UQ</text>
+<text x="698" y="282" class="col">friend_id</text>
+<text x="960" y="282" class="type">TEXT</text>
+<text x="698" y="306" class="col">dining_plan</text>
+<text x="960" y="306" class="type">TEXT</text>
+<rect x="641" y="314" width="328" height="24" fill="#f7eff0"/>
+<text x="698" y="330" class="col">balance_cents</text>
+<text x="960" y="330" class="type">BIGINT</text>
+<text x="698" y="354" class="col">remaining_days</text>
+<text x="960" y="354" class="type">INTEGER</text>
+<rect x="641" y="362" width="328" height="24" fill="#f7eff0"/>
+<text x="698" y="378" class="col">days_counted_on</text>
+<text x="960" y="378" class="type">TEXT (date)</text>
+<text x="698" y="402" class="col">days_corrected</text>
+<text x="960" y="402" class="type">BOOLEAN</text>
+<rect x="641" y="410" width="328" height="24" fill="#f7eff0"/>
+<text x="698" y="426" class="col">email_verified</text>
+<text x="960" y="426" class="type">BOOLEAN</text>
+<text x="698" y="450" class="col">last_updated</text>
+<text x="960" y="450" class="type">TEXT, null</text>
+<rect x="641" y="458" width="328" height="24" fill="#f7eff0"/>
+<text x="698" y="474" class="col">reserve_cents</text>
+<text x="960" y="474" class="type">BIGINT</text>
+<text x="698" y="498" class="col">habits</text>
+<text x="960" y="498" class="type">TEXT</text>
+<rect x="641" y="506" width="328" height="24" fill="#f7eff0"/>
+<text x="698" y="522" class="col">alert_over_daily</text>
+<text x="960" y="522" class="type">BOOLEAN</text>
+<text x="698" y="546" class="col">alert_run_out</text>
+<text x="960" y="546" class="type">BOOLEAN</text>
+<rect x="641" y="554" width="328" height="24" fill="#f7eff0"/>
+<text x="698" y="570" class="col">two_step</text>
+<text x="960" y="570" class="type">BOOLEAN</text>
+<text x="640" y="596" class="note">One per user. Points are whole cents.</text>
+<rect x="83" y="113" width="320" height="204" rx="8" fill="#00000014"/>
+<rect x="80" y="110" width="320" height="204" rx="8" fill="#fff" stroke="#5b1a23" stroke-width="1.5"/>
+<path d="M80 146 V118 a8 8 0 0 1 8 -8 H392 a8 8 0 0 1 8 8 V146 Z" fill="#862633"/>
+<text x="240.0" y="134" class="title">purchases</text>
+<text x="90" y="162" class="key" fill="#8a6d00">PK</text>
+<text x="138" y="162" class="col" font-weight="700">id</text>
+<text x="390" y="162" class="type">TEXT</text>
+<rect x="81" y="170" width="318" height="24" fill="#f7eff0"/>
+<text x="90" y="186" class="key" fill="#1f4e8c">FK</text>
+<text x="138" y="186" class="col">account_id</text>
+<text x="390" y="186" class="type">TEXT</text>
+<text x="138" y="210" class="col">date</text>
+<text x="390" y="210" class="type">TEXT (date)</text>
+<rect x="81" y="218" width="318" height="24" fill="#f7eff0"/>
+<text x="138" y="234" class="col">location</text>
+<text x="390" y="234" class="type">TEXT</text>
+<text x="138" y="258" class="col">item</text>
+<text x="390" y="258" class="type">TEXT</text>
+<rect x="81" y="266" width="318" height="24" fill="#f7eff0"/>
+<text x="138" y="282" class="col">points_cents</text>
+<text x="390" y="282" class="type">BIGINT</text>
+<text x="138" y="306" class="col">seq</text>
+<text x="390" y="306" class="type">BIGINT</text>
+<text x="80" y="332" class="note">Dining purchases (create, edit, delete).</text>
+<rect x="83" y="383" width="320" height="204" rx="8" fill="#00000014"/>
+<rect x="80" y="380" width="320" height="204" rx="8" fill="#fff" stroke="#5b1a23" stroke-width="1.5"/>
+<path d="M80 416 V388 a8 8 0 0 1 8 -8 H392 a8 8 0 0 1 8 8 V416 Z" fill="#862633"/>
+<text x="240.0" y="404" class="title">refunds</text>
+<text x="90" y="432" class="key" fill="#8a6d00">PK</text>
+<text x="138" y="432" class="col" font-weight="700">id</text>
+<text x="390" y="432" class="type">TEXT</text>
+<rect x="81" y="440" width="318" height="24" fill="#f7eff0"/>
+<text x="90" y="456" class="key" fill="#1f4e8c">FK</text>
+<text x="138" y="456" class="col">account_id</text>
+<text x="390" y="456" class="type">TEXT</text>
+<text x="90" y="480" class="key" fill="#1f4e8c">FK</text>
+<text x="138" y="480" class="col">purchase_id</text>
+<text x="390" y="480" class="type">TEXT, null</text>
+<rect x="81" y="488" width="318" height="24" fill="#f7eff0"/>
+<text x="138" y="504" class="col">date</text>
+<text x="390" y="504" class="type">TEXT (date)</text>
+<text x="138" y="528" class="col">points_cents</text>
+<text x="390" y="528" class="type">BIGINT</text>
+<rect x="81" y="536" width="318" height="24" fill="#f7eff0"/>
+<text x="138" y="552" class="col">note</text>
+<text x="390" y="552" class="type">TEXT</text>
+<text x="138" y="576" class="col">seq</text>
+<text x="390" y="576" class="type">BIGINT</text>
+<text x="80" y="602" class="note">Points given back, optionally for one purchase.</text>
+<rect x="83" y="673" width="320" height="156" rx="8" fill="#00000014"/>
+<rect x="80" y="670" width="320" height="156" rx="8" fill="#fff" stroke="#5b1a23" stroke-width="1.5"/>
+<path d="M80 706 V678 a8 8 0 0 1 8 -8 H392 a8 8 0 0 1 8 8 V706 Z" fill="#862633"/>
+<text x="240.0" y="694" class="title">corrections</text>
+<text x="90" y="722" class="key" fill="#8a6d00">PK</text>
+<text x="138" y="722" class="col" font-weight="700">id</text>
+<text x="390" y="722" class="type">TEXT</text>
+<rect x="81" y="730" width="318" height="24" fill="#f7eff0"/>
+<text x="90" y="746" class="key" fill="#1f4e8c">FK</text>
+<text x="138" y="746" class="col">account_id</text>
+<text x="390" y="746" class="type">TEXT</text>
+<text x="138" y="770" class="col">date</text>
+<text x="390" y="770" class="type">TEXT (date)</text>
+<rect x="81" y="778" width="318" height="24" fill="#f7eff0"/>
+<text x="138" y="794" class="col">change_cents</text>
+<text x="390" y="794" class="type">BIGINT</text>
+<text x="138" y="818" class="col">seq</text>
+<text x="390" y="818" class="type">BIGINT</text>
+<text x="80" y="844" class="note">Manual balance changes.</text>
+<rect x="1223" y="113" width="330" height="84" rx="8" fill="#00000014"/>
+<rect x="1220" y="110" width="330" height="84" rx="8" fill="#fff" stroke="#5b1a23" stroke-width="1.5"/>
+<path d="M1220 146 V118 a8 8 0 0 1 8 -8 H1542 a8 8 0 0 1 8 8 V146 Z" fill="#862633"/>
+<text x="1385.0" y="134" class="title">friendships</text>
+<text x="1230" y="162" class="key" fill="#8a6d00">PK</text>
+<text x="1252" y="162" class="key" fill="#1f4e8c">FK</text>
+<text x="1278" y="162" class="col" font-weight="700">account_id</text>
+<text x="1540" y="162" class="type">TEXT</text>
+<rect x="1221" y="170" width="328" height="24" fill="#f7eff0"/>
+<text x="1230" y="186" class="key" fill="#8a6d00">PK</text>
+<text x="1252" y="186" class="key" fill="#1f4e8c">FK</text>
+<text x="1278" y="186" class="col" font-weight="700">friend_account_id</text>
+<text x="1540" y="186" class="type">TEXT</text>
+<text x="1220" y="212" class="note">Stored both ways: one row per direction.</text>
+<rect x="1223" y="263" width="330" height="108" rx="8" fill="#00000014"/>
+<rect x="1220" y="260" width="330" height="108" rx="8" fill="#fff" stroke="#5b1a23" stroke-width="1.5"/>
+<path d="M1220 296 V268 a8 8 0 0 1 8 -8 H1542 a8 8 0 0 1 8 8 V296 Z" fill="#862633"/>
+<text x="1385.0" y="284" class="title">friend_requests</text>
+<text x="1230" y="312" class="key" fill="#8a6d00">PK</text>
+<text x="1252" y="312" class="key" fill="#1f4e8c">FK</text>
+<text x="1278" y="312" class="col" font-weight="700">sender_id</text>
+<text x="1540" y="312" class="type">TEXT</text>
+<rect x="1221" y="320" width="328" height="24" fill="#f7eff0"/>
+<text x="1230" y="336" class="key" fill="#8a6d00">PK</text>
+<text x="1252" y="336" class="key" fill="#1f4e8c">FK</text>
+<text x="1278" y="336" class="col" font-weight="700">recipient_id</text>
+<text x="1540" y="336" class="type">TEXT</text>
+<text x="1278" y="360" class="col">created_at</text>
+<text x="1540" y="360" class="type">TEXT (time)</text>
+<text x="1220" y="386" class="note">Pending requests between two accounts.</text>
+<rect x="1223" y="443" width="330" height="180" rx="8" fill="#00000014"/>
+<rect x="1220" y="440" width="330" height="180" rx="8" fill="#fff" stroke="#5b1a23" stroke-width="1.5"/>
+<path d="M1220 476 V448 a8 8 0 0 1 8 -8 H1542 a8 8 0 0 1 8 8 V476 Z" fill="#862633"/>
+<text x="1385.0" y="464" class="title">email_codes</text>
+<text x="1230" y="492" class="key" fill="#8a6d00">PK</text>
+<text x="1252" y="492" class="key" fill="#1f4e8c">FK</text>
+<text x="1278" y="492" class="col" font-weight="700">account_id</text>
+<text x="1540" y="492" class="type">TEXT</text>
+<rect x="1221" y="500" width="328" height="24" fill="#f7eff0"/>
+<text x="1230" y="516" class="key" fill="#8a6d00">PK</text>
+<text x="1278" y="516" class="col" font-weight="700">purpose</text>
+<text x="1540" y="516" class="type">TEXT</text>
+<text x="1278" y="540" class="col">salt</text>
+<text x="1540" y="540" class="type">TEXT</text>
+<rect x="1221" y="548" width="328" height="24" fill="#f7eff0"/>
+<text x="1278" y="564" class="col">hash</text>
+<text x="1540" y="564" class="type">TEXT</text>
+<text x="1278" y="588" class="col">expires_at</text>
+<text x="1540" y="588" class="type">TEXT (time)</text>
+<rect x="1221" y="596" width="328" height="24" fill="#f7eff0"/>
+<text x="1278" y="612" class="col">attempts</text>
+<text x="1540" y="612" class="type">INTEGER</text>
+<text x="1220" y="638" class="note">Hashed codes: verify, reset or sign-in.</text>
+<rect x="1223" y="673" width="330" height="108" rx="8" fill="#00000014"/>
+<rect x="1220" y="670" width="330" height="108" rx="8" fill="#fff" stroke="#5b1a23" stroke-width="1.5"/>
+<path d="M1220 706 V678 a8 8 0 0 1 8 -8 H1542 a8 8 0 0 1 8 8 V706 Z" fill="#862633"/>
+<text x="1385.0" y="694" class="title">sessions</text>
+<text x="1230" y="722" class="key" fill="#8a6d00">PK</text>
+<text x="1278" y="722" class="col" font-weight="700">token_hash</text>
+<text x="1540" y="722" class="type">TEXT</text>
+<rect x="1221" y="730" width="328" height="24" fill="#f7eff0"/>
+<text x="1230" y="746" class="key" fill="#1f4e8c">FK</text>
+<text x="1278" y="746" class="col">account_id</text>
+<text x="1540" y="746" class="type">TEXT</text>
+<text x="1278" y="770" class="col">expires_at</text>
+<text x="1540" y="770" class="type">TEXT (time)</text>
+<text x="1220" y="796" class="note">Hashed sign-in tokens (server only).</text>
+<rect x="80" y="870" width="1470" height="140" rx="8" fill="#fafafa" stroke="#d4d4d4"/>
+<text x="96" y="896" class="head">How to read this</text>
+<text x="680" y="896" class="head">Rules the database enforces</text>
+<path d="M96 922 L150 922" fill="none" class="rel"/>
+<line x1="142" y1="915" x2="142" y2="929" class="rel"/>
+<line x1="136" y1="915" x2="136" y2="929" class="rel"/>
+<text x="162" y="927" class="legend">exactly one</text>
+<path d="M96 948 L150 948" fill="none" class="rel"/>
+<line x1="142" y1="941" x2="142" y2="955" class="rel"/>
+<circle cx="131" cy="948" r="5" fill="#fff" class="rel"/>
+<text x="162" y="953" class="legend">zero or one</text>
+<path d="M96 974 L150 974" fill="none" class="rel"/>
+<line x1="134" y1="974" x2="150" y2="966" class="rel"/>
+<line x1="134" y1="974" x2="150" y2="974" class="rel"/>
+<line x1="134" y1="974" x2="150" y2="982" class="rel"/>
+<circle cx="127" cy="974" r="5" fill="#fff" class="rel"/>
+<text x="162" y="979" class="legend">zero or many</text>
+<text x="310" y="927" class="key" fill="#8a6d00">PK</text>
+<text x="338" y="927" class="legend">primary key</text>
+<text x="310" y="953" class="key" fill="#1f4e8c">FK</text>
+<text x="338" y="953" class="legend">foreign key to accounts.id or purchases.id</text>
+<text x="310" y="979" class="key" fill="#4b5563">UQ</text>
+<text x="338" y="979" class="legend">unique</text>
+<text x="680" y="922" class="small">Every foreign key is ON DELETE CASCADE: deleting an account deletes all of its rows.</text>
+<text x="680" y="941" class="small">Points are stored as whole cents (BIGINT) with CHECK constraints: balances &gt;= 0, purchases and refunds &gt; 0.</text>
+<text x="680" y="960" class="small">Dates are ISO text (yyyy-mm-dd). Passwords, email codes and tokens are stored only as hashes.</text>
+<text x="680" y="979" class="small">Local mode (SQLite file, no server) has the same tables except sessions, and friend_requests has no</text>
+<text x="680" y="998" class="small">created_at. SQLite stores BOOLEAN and BIGINT columns as INTEGER.</text>
+</svg>
