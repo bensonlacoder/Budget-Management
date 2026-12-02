@@ -1,19 +1,19 @@
 ﻿# Project Dining Budget
-This is the walking skeleton of Project Dining Budget, an app designed to help students
-manage their dining points responsibly and efficiently. Our goal lies in making our
-application simple and intuitive to use, while also allowing users a reasonable amount
-of freedom regarding how they plan to budget their Dining Points.
 
-Current features include: local accounts with a dining plan, logging purchases from
-SCU menus or a receipt, purchase history, friends who can see each other's balance,
-and daily/weekly spending recommendations on the Plan tab, with a reserve goal,
-per-meal suggestions from your dining habits (typed in or uploaded as a CSV), and a
-warning when recent spending would leave less than the reserve. Optional alerts warn
-when you go over today's budget or are on track to run out before the quarter ends. Accounts, balances and purchases are saved
-on this computer between sessions.
+Project Dining Budget is a desktop application designed to help Santa Clara University students manage their dining points responsibly and efficiently. The application provides budgeting tools, purchase tracking, spending analysis, and personalized recommendations to help students plan their dining expenses throughout the academic quarter.
 
-See [REQUIREMENTS.md](REQUIREMENTS.md) for its scope and acceptance criteria, and
-[SPECIFICATIONS.md](SPECIFICATIONS.md) for its design, calculations, and validation behavior.
+The application includes email-based account authentication, purchase and refund history, daily and weekly budget calculations, spending charts, dining-habit recommendations, reserve goals, spending alerts, and a friends system. User data is stored in a hosted PostgreSQL database, with local SQLite storage also supported.
+
+See [REQUIREMENTS.md](docs/REQUIREMENTS.md) for its scope and acceptance criteria, and
+[SPECIFICATIONS.md](docs/SPECIFICATIONS.md) for its design, calculations, and validation behavior.
+
+## Final Project Documentation
+
+- [User Requirements](docs/REQUIREMENTS.md)
+- [Specifications](docs/SPECIFICATIONS.md)
+- [Final CRC Diagram](docs/crc-final.png)
+- [Final ER Diagram](docs/er-diagram.png)
+- [Demo Video](docs/demo-video.mp4)
 
 ## Run in Qt Creator
 
@@ -207,7 +207,7 @@ in an `// Author:` comment above each test you write:
 | `tests/budget_happy_case.cpp` | Daily and weekly advice for a normal number of days |
 | `tests/budget_edge_case.cpp` | 0 and 90 day limits, fewer than 7 days, rejected day counts, rounding down |
 
-Each test case in [SPECIFICATIONS.md](SPECIFICATIONS.md) has a test whose name
+Each test case in [SPECIFICATIONS.md](docs/SPECIFICATIONS.md) has a test whose name
 starts with its ID (for example `SP-03:`).
 
 `tests/ui/*.cpp` build into a second binary, `ui_tests`, which runs with a
@@ -262,8 +262,11 @@ again to confirm a passing run. Keep the submitted application branch passing.
 - `tests/`: exercise the model classes with doctest; `test_main.cpp` supplies the test entry point.
 - `tests/ui/`: exercise the widgets, account store and menu parsing.
 - `.github/workflows/ci.yml`: build and test the project in GitHub Actions.
-- `REQUIREMENTS.md`: define the walking skeleton's user-facing requirements.
-- `SPECIFICATIONS.md`: describe how the current implementation fulfills them.
+- `docs/REQUIREMENTS.md`: documents the final application's user-facing requirements.
+- `docs/SPECIFICATIONS.md`: describes the final application's behavior, calculations, and validation requirements.
+- `docs/crc-final.png`: updated CRC diagram showing classes, responsibilities, and dependencies.
+- `docs/er-diagram.png`: updated ER diagram representing the application's database schema.
+- `docs/demo-video.mp4`: demonstration of the completed application.
 
 `MainUI` owns `Balance` and `Budget`. `Budget` references the same `Balance`, so
 purchases and refills affect the next recommendation. Declare `Balance` first so
