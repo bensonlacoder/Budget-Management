@@ -18,6 +18,8 @@
 #include <QList>
 #include <QPointer>
 #include <QPushButton>
+#include <QSet>
+#include <QThread>
 
 #include <algorithm>
 
@@ -140,7 +142,15 @@ TEST_CASE("Signing out from the main window ends the session on the server") {
     REQUIRE(auth.result() == QDialog::Accepted);
     server.next = {true, 200, {{"result", "Success"}}};
 
+    const qsizetype beforeWindow = server.requests.size();
     QPointer<MainUI> window = openMainWindow(auth);
+    // Each tab loads its own data, but nothing is fetched twice while the window opens.
+    QSet<QString> paths;
+    for (qsizetype i = beforeWindow; i < server.requests.size(); ++i) {
+        CHECK(server.requests[i].method == "GET");
+        CHECK_FALSE(paths.contains(server.requests[i].path));
+        paths.insert(server.requests[i].path);
+    }
     auto *profile = window->findChild<ProfilePage *>();
     REQUIRE(profile);
     emit profile->signOutRequested();
@@ -157,6 +167,63 @@ TEST_CASE("Signing out from the main window ends the session on the server") {
     CHECK(server.requests.size() == sent);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     delete window.data();
+}
+
+// Author: Nathan Gu
+TEST_CASE("A read repeated right away reuses the answer instead of asking again") {
+    FakeServer server;
+    server.signIn();
+    const qsizetype before = server.requests.size();
+    LocalAccounts::Profile profile;
+    CHECK(LocalAccounts::loadProfile("acct-1", profile));
+    CHECK(LocalAccounts::loadProfile("acct-1", profile));
+    CHECK(server.requests.size() == before + 1);
+}
+
+// Author: Nathan Gu
+TEST_CASE("A change always makes the next read ask the server") {
+    FakeServer server;
+    server.signIn();
+    LocalAccounts::Profile profile;
+    CHECK(LocalAccounts::loadProfile("acct-1", profile));
+    double balance = 0.0;
+    server.next = {true, 200, {{"result", "Success"}, {"newBalance", 2.5}}};
+    REQUIRE(LocalAccounts::recordPurchase("acct-1", {QDate(2026, 1, 5), "Benson", "Lunch", 10.0},
+                                          balance)
+            == Result::Success);
+    server.next = {true, 200, {{"result", "Success"},
+                               {"profile", QJsonObject{{"accountId", "acct-1"}, {"balance", 2.5}}}}};
+    const qsizetype before = server.requests.size();
+    CHECK(LocalAccounts::loadProfile("acct-1", profile));
+    CHECK(server.requests.size() == before + 1);
+    CHECK(server.requests.last().path == "/me");
+    CHECK(profile.balance == 2.5); // The new balance, not the one read before the purchase.
+}
+
+// Author: Nathan Gu
+TEST_CASE("Saved answers expire, and errors and other accounts are never reused") {
+    FakeServer server;
+    const auto read = [](const QString &path, const QString &token) {
+        return ServerClient::call("GET", path, {}, token);
+    };
+
+    read("/me", "tok-a");
+    read("/me", "tok-b"); // Another account's token: asks the server.
+    CHECK(server.requests.size() == 2);
+    read("/me/history", "tok-a"); // Another path: asks the server.
+    CHECK(server.requests.size() == 3);
+
+    server.next = {true, 500, {{"result", "StorageError"}}};
+    read("/me/plan", "tok-a");
+    server.next = {false, 0, {}}; // No answer at all.
+    read("/me/plan", "tok-a");
+    server.next = {true, 200, {{"result", "Success"}}};
+    read("/me/plan", "tok-a");
+    CHECK(server.requests.size() == 6); // Neither failure was kept.
+
+    QThread::msleep(ServerClient::ReuseMs + 100);
+    read("/me", "tok-a");
+    CHECK(server.requests.size() == 7);
 }
 
 TEST_CASE("Server replies become the same results as before") {

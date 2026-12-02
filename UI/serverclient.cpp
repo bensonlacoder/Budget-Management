@@ -2,8 +2,10 @@
 
 #include <QDate>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -24,6 +26,29 @@ ServerClient::Transport &installedTransport() {
     static ServerClient::Transport transport;
     return transport;
 }
+
+// A GET reply kept for reuse, with when its request was sent.
+struct SavedReply {
+    qint64 sentAtMs;
+    ServerClient::Reply reply;
+};
+
+// Saved GET replies, by token and path, so one account never sees another's.
+QHash<QString, SavedReply> &savedReplies() {
+    static QHash<QString, SavedReply> replies;
+    return replies;
+}
+
+qint64 nowMs() {
+    static QElapsedTimer clock;
+    if (!clock.isValid()) {
+        clock.start();
+    }
+    return clock.elapsed();
+}
+
+ServerClient::Reply send(const QByteArray &method, const QString &path, const QJsonObject &body,
+                         const QString &token);
 
 // https only, so passwords and tokens are never sent unencrypted. Plain http is allowed
 // just for a server running on this computer.
@@ -127,16 +152,50 @@ bool enabled() {
 
 Reply call(const QByteArray &method, const QString &path, const QJsonObject &body,
            const QString &token) {
-    const Transport &transport = installedTransport();
-    return transport ? transport(method, path, body, token)
-                     : sendOverNetwork(method, path, body, token);
+    if (method != "GET") {
+        // Before and after, so a read made while this change was on its way isn't kept.
+        forgetSavedReplies();
+        const Reply reply = send(method, path, body, token);
+        forgetSavedReplies();
+        return reply;
+    }
+
+    const QString key = token + QLatin1Char(' ') + path;
+    const qint64 sentAtMs = nowMs();
+    const auto saved = savedReplies().constFind(key);
+    if (saved != savedReplies().cend() && sentAtMs - saved->sentAtMs < ReuseMs) {
+        return saved->reply;
+    }
+    const Reply reply = send(method, path, body, token);
+    // Only successes are kept: after an error or no answer, the next read tries again.
+    if (reply.reached && reply.status == 200) {
+        savedReplies().insert(key, {sentAtMs, reply});
+    } else {
+        savedReplies().remove(key);
+    }
+    return reply;
+}
+
+void forgetSavedReplies() {
+    savedReplies().clear();
 }
 
 void setUrlOverride(std::optional<QUrl> url) {
     urlOverride() = std::move(url);
+    forgetSavedReplies();
 }
 
 void setTransport(Transport transport) {
     installedTransport() = std::move(transport);
+    forgetSavedReplies();
+}
+}
+
+namespace {
+ServerClient::Reply send(const QByteArray &method, const QString &path, const QJsonObject &body,
+                         const QString &token) {
+    const ServerClient::Transport &transport = installedTransport();
+    return transport ? transport(method, path, body, token)
+                     : sendOverNetwork(method, path, body, token);
 }
 }

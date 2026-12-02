@@ -43,8 +43,16 @@ QString configPath();
 // Sends one request and waits for the reply, for up to TimeoutMs. `token` is sent as
 // "Authorization: Bearer <token>" when not empty. The user's local date is sent too,
 // so "today" means the same on the server as on this computer.
+//
+// Each tab loads its own data, so opening the main window asks for the same things
+// several times. To save those round trips, a successful GET is reused when the same
+// account asks for the same path again within ReuseMs. Any other request (a change)
+// forgets every saved reply, so a change is always followed by fresh data.
 Reply call(const QByteArray &method, const QString &path, const QJsonObject &body = {},
            const QString &token = {});
+
+// Forgets every saved GET reply, so the next read asks the server.
+void forgetSavedReplies();
 
 // For tests: forces a server URL (an empty QUrl forces the local SQLite file), or
 // std::nullopt to read the settings again.
@@ -56,6 +64,9 @@ void setTransport(Transport transport);
 constexpr char DefaultUrl[] = "https://dining-points-server.onrender.com";
 // Render's free plan can take up to a minute to wake a sleeping server.
 constexpr int TimeoutMs = 60000;
+// How long a GET reply may be reused: long enough to cover the burst of reads when a
+// window opens, short enough that nothing is shown out of date.
+constexpr int ReuseMs = 2000;
 }
 
 #endif // SERVERCLIENT_H
