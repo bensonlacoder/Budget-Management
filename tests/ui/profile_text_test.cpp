@@ -63,4 +63,11 @@ TEST_CASE("Each failed result has its own message") {
           == "Your current password is incorrect.");
     CHECK(ProfileText::passwordError(Result::StorageError)
           == "Could not change your password. Try again.");
+
+    CHECK(ProfileText::deleteAccountError(Result::IncorrectCredentials)
+          == "That password is incorrect. Your account was not deleted.");
+    CHECK(ProfileText::deleteAccountError(Result::TooManyAttempts)
+          == "Too many tries. Wait 15 minutes, then try again.");
+    CHECK(ProfileText::deleteAccountError(Result::StorageError)
+          == "Could not delete your account. Try again.");
 }

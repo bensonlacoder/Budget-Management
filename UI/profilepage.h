@@ -17,8 +17,8 @@ class QPushButton;
 class QSpinBox;
 
 // Profile tab (T02): the signed-in account, corrections to the real balance and
-// days left, the password, two-step sign-in and signing out. Everything here is
-// saved; the Budget tab is only a sandbox.
+// days left, the password, two-step sign-in, signing out and deleting the account.
+// Everything here is saved; the Budget tab is only a sandbox.
 class ProfilePage : public QWidget {
     Q_OBJECT
 
@@ -40,6 +40,8 @@ signals:
     void daysUpdated(int days);
     // Sign out was chosen; the window returns to the sign-in screen.
     void signOutRequested();
+    // The account was deleted; the window returns to the sign-in screen.
+    void accountDeleted();
 
 private:
     // Each section of the page is built, and its buttons connected, by one function.
@@ -48,6 +50,7 @@ private:
     QGroupBox *buildDaysSection(QWidget *parent);
     QGroupBox *buildPasswordSection(QWidget *parent);
     QGroupBox *buildSignInSection(QWidget *parent);
+    QGroupBox *buildDeleteSection(QWidget *parent);
     void placeInScrollArea(QWidget *content);
     void startDateClock();
 
@@ -65,6 +68,8 @@ private:
     void changePassword();
     void clearPasswords();
     void setTwoStepSignIn(bool on);
+    // Asks for confirmation, then deletes the account if the password is right.
+    void deleteAccount();
 
     const QString accountName;
     LocalAccounts::Profile profile;
@@ -95,6 +100,9 @@ private:
 
     QCheckBox *twoStepSignIn;
     QLabel *signInMessage;
+
+    QLineEdit *deletePassword;
+    QLabel *deleteMessage;
 };
 
 #endif // PROFILEPAGE_H

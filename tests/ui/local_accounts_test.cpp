@@ -195,6 +195,89 @@ TEST_CASE("Passwords change only with the current password") {
     CHECK(LocalAccounts::signIn("alice@scu.edu", "new-password", signedIn) == Result::Success);
 }
 
+namespace {
+// Rows in `table` that belong to `account`, read straight from the test database.
+int rowsFor(const char *table, const char *column, const QString &account) {
+    LocalAccounts::closeStorage();
+    const QString path = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
+                             .filePath("budget.sqlite");
+    int rows = -1;
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", "count");
+        db.setDatabaseName(path);
+        REQUIRE(db.open());
+        QSqlQuery query(db);
+        REQUIRE(query.exec(QStringLiteral("SELECT COUNT(*) FROM %1 WHERE %2 = '%3'")
+                               .arg(QLatin1String(table), QLatin1String(column), account)));
+        REQUIRE(query.next());
+        rows = query.value(0).toInt();
+        db.close();
+    }
+    QSqlDatabase::removeDatabase("count");
+    return rows;
+}
+}
+
+// Author: Nathan Gu
+TEST_CASE("Deleting an account removes it and everything saved with it") {
+    TestAccountStore store;
+    const auto alice = createAccount("alice@scu.edu", "Alice");
+    const auto bob = createAccount("bob@scu.edu", "Bob");
+    const auto carol = createAccount("carol@scu.edu", "Carol");
+    double balance = 0.0;
+    REQUIRE(LocalAccounts::recordPurchase(
+                alice.accountId, {QDate::currentDate(), "Benson", "Burrito", 12.5}, balance)
+            == Result::Success);
+    REQUIRE(LocalAccounts::recordRefund(alice.accountId, {QDate::currentDate(), 2.0}, balance)
+            == Result::Success);
+    REQUIRE(LocalAccounts::correctBalance(alice.accountId, CorrectionMode::Subtract, 5.0, balance)
+            == Result::Success);
+    REQUIRE(LocalAccounts::sendRequest(alice.accountId, bob.friendId) == Result::Success);
+    REQUIRE(LocalAccounts::respondToRequest(bob.accountId, alice.friendId, true) == Result::Success);
+    REQUIRE(LocalAccounts::sendRequest(carol.accountId, alice.friendId) == Result::Success);
+
+    REQUIRE(LocalAccounts::deleteAccount(alice.accountId, "correct-horse") == Result::Success);
+
+    LocalAccounts::Profile profile;
+    CHECK_FALSE(LocalAccounts::loadProfile(alice.accountId, profile));
+    CHECK(LocalAccounts::signIn("alice@scu.edu", "correct-horse", profile)
+          == Result::IncorrectCredentials);
+    for (const char *table : {"purchases", "refunds", "corrections", "email_codes"}) {
+        CAPTURE(table);
+        CHECK(rowsFor(table, "account_id", alice.accountId) == 0);
+    }
+    CHECK(rowsFor("friendships", "friend_account_id", alice.accountId) == 0);
+    CHECK(rowsFor("friend_requests", "recipient_id", alice.accountId) == 0);
+    // Bob no longer sees Alice, and Carol's request to her is gone.
+    LocalAccounts::Friends friends;
+    REQUIRE(LocalAccounts::loadFriends(bob.accountId, friends));
+    CHECK(friends.accepted.isEmpty());
+    REQUIRE(LocalAccounts::loadFriends(carol.accountId, friends));
+    CHECK(friends.outgoing.isEmpty());
+    // Other accounts are untouched, and the email can sign up again.
+    CHECK(LocalAccounts::loadProfile(bob.accountId, profile));
+    const auto again = createAccount("alice@scu.edu", "Alice again");
+    CHECK(again.accountId != alice.accountId);
+    CHECK(again.balance == 2237.0);
+}
+
+// Author: Nathan Gu
+TEST_CASE("An account is deleted only with its password") {
+    TestAccountStore store;
+    const auto alice = createAccount("alice@scu.edu", "Alice");
+    CHECK(LocalAccounts::deleteAccount(alice.accountId, "wrong-password")
+          == Result::IncorrectCredentials);
+    CHECK(LocalAccounts::deleteAccount(alice.accountId, "") == Result::IncorrectCredentials);
+    CHECK(LocalAccounts::deleteAccount("no-such-account", "correct-horse") == Result::StorageError);
+
+    // Nothing was deleted.
+    LocalAccounts::Profile profile;
+    CHECK(LocalAccounts::signIn("alice@scu.edu", "correct-horse", profile) == Result::Success);
+    // A deleted account can't be deleted twice.
+    REQUIRE(LocalAccounts::deleteAccount(alice.accountId, "correct-horse") == Result::Success);
+    CHECK(LocalAccounts::deleteAccount(alice.accountId, "correct-horse") == Result::StorageError);
+}
+
 TEST_CASE("A damaged saved balance is reported instead of crashing sign-in") {
     TestAccountStore store;
     createAccount("damaged@scu.edu", "Damaged");

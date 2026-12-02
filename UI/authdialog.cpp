@@ -186,12 +186,13 @@ AuthDialog::AuthDialog(QWidget *parent)
     reset();
 }
 
-void AuthDialog::reset() {
+void AuthDialog::reset(const QString &notice) {
     email->clear();
     signedInProfile = {};
     pendingEmail.clear();
     pendingPassword.clear();
     showScreen(Screen::SignIn);
+    message->setText(notice);
 }
 
 QString AuthDialog::accountName() const {

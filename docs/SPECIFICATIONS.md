@@ -507,6 +507,37 @@ token; the account comes from the token, not the request.
 **Tests:** `tests/ui/local_accounts_test.cpp`, `tests/ui/remote_accounts_test.cpp`,
 `server/tests/test_security.py`, `server/tests/test_money.py`.
 
+## SP-17: Deleting an account
+
+**Requirements:** FR-49
+
+- The Profile tab's **Delete account** section takes the account's password. With
+  the field empty, the app shows `Enter your password to delete your account.` and
+  asks nothing.
+- The app then asks `Delete the account for <email>? Your purchase history, plan
+  settings and friends will be deleted too. This can't be undone.` Cancel is the
+  default button, so pressing Enter deletes nothing. Choosing Cancel shows `Your
+  account was not deleted.`
+- A wrong password deletes nothing and shows `That password is incorrect. Your
+  account was not deleted.` The password field is cleared after every attempt.
+  Repeated wrong passwords are rate limited on the server, like sign-in (SP-12).
+- When the password is right, the account and every row that belongs to it are
+  deleted in one transaction: purchases, refunds, corrections, plan settings,
+  friendships in both directions, friend requests sent or received, email codes and,
+  on the server, every sign-in session. Friends stop seeing the account at once.
+- The window closes and the sign-in screen shows `Your account was deleted.` The email
+  address can then be used to create a new account, which starts fresh.
+
+**Test cases:** a wrong or empty password deletes nothing; Cancel deletes nothing;
+after deleting, the account can't sign in, no rows remain for it in any table, its
+friend no longer sees it and a pending request to it is gone; the same email can
+sign up again with the plan's starting points; the server refuses a missing token and
+rate limits password guesses.
+
+**Tests:** `tests/ui/local_accounts_test.cpp`, `tests/ui/profile_page_test.cpp`,
+`tests/ui/profile_text_test.cpp`, `tests/ui/remote_accounts_test.cpp`,
+`server/tests/test_accounts.py`.
+
 ## Traceability
 
 | Requirement | Specification |
@@ -520,6 +551,7 @@ token; the account comes from the token, not the request.
 | FR-12, FR-13, FR-14 | SP-11 |
 | FR-15, FR-20, FR-47 | SP-14 |
 | FR-17, FR-18, FR-19, FR-46 | SP-12 |
+| FR-49 | SP-17 |
 | FR-21, FR-48 | SP-13 |
 | FR-22 | SP-05 |
 | FR-23 | SP-16 |

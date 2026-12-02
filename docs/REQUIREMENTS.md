@@ -26,6 +26,7 @@
 | ✅ FR-21 | Change the account password while signed in, or reset a forgotten password with a code sent to the account's email address. |
 | ✅ FR-46 | Verify the account's email address with a code sent at sign-up before the account can be used, and request a new code if it expires or does not arrive. |
 | ✅ FR-48 | Turn two-step sign-in on or off. While it is on, signing in also requires a code sent to the account's email address, which can be resent and works only once. |
+| ✅ FR-49 | Delete the account after confirming with its password. Deleting it removes its history, settings, friendships and friend requests, signs it out, and frees its email address for a new account. |
 | ✅ FR-22 | See the current quarter's dates from the SCU academic calendar (first day of classes through the last day of finals) and have the days remaining calculated from them automatically. Between quarters, see the next quarter's full length and the date it starts. |
 | ✅ FR-23 | Reopen the app and find the signed-in account's saved balance, history, budget settings, alert preferences, and friends. |
 

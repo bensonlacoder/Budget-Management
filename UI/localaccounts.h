@@ -160,6 +160,11 @@ Result updateProfile(const QString &account, const QString &displayName, const Q
 // IncorrectCredentials if currentPassword is wrong; ShortPassword if the new one is too short.
 Result changePassword(const QString &account, const QString &currentPassword,
                       const QString &newPassword);
+// Deletes the account and everything saved with it: purchases, refunds, corrections,
+// plan settings, friendships and friend requests. Its friends stop seeing it, its email
+// can be used to sign up again, and on the server every sign-in for it ends.
+// IncorrectCredentials if `password` is wrong; nothing is deleted then.
+Result deleteAccount(const QString &account, const QString &password);
 // Ends the account's sign-in on the server, so its token stops working. Does nothing
 // without a server.
 void signOut(const QString &account);

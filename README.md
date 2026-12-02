@@ -180,6 +180,9 @@ friendship for both people.
   **Correct days** overrides the count (it still goes down by one each day), and
   **Reset days** returns to the calendar.
 - **Change password**, turn **Two-step sign-in** on or off, and **Sign out**.
+- **Delete account**: enter your password and confirm to permanently delete your
+  account, history, settings and friends. You return to the sign-in screen, and the
+  email can be used for a new account.
 
 ## Email codes
 

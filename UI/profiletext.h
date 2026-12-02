@@ -30,6 +30,7 @@ QString profileError(LocalAccounts::Result result);
 // `balance` is the balance before the correction, for the InsufficientPoints message.
 QString balanceError(LocalAccounts::Result result, double balance);
 QString passwordError(LocalAccounts::Result result);
+QString deleteAccountError(LocalAccounts::Result result);
 
 } // namespace ProfileText
 

@@ -88,4 +88,15 @@ QString passwordError(Result result) {
     }
 }
 
+QString deleteAccountError(Result result) {
+    switch (result) {
+    case Result::IncorrectCredentials:
+        return tr("That password is incorrect. Your account was not deleted.");
+    case Result::TooManyAttempts:
+        return tr("Too many tries. Wait 15 minutes, then try again.");
+    default:
+        return tr("Could not delete your account. Try again.");
+    }
+}
+
 } // namespace ProfileText

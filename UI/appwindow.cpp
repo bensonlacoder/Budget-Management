@@ -77,15 +77,24 @@ void showAlertsFrom(PlanPage *plan, MainUI *window) {
     });
 }
 
+// Closes the main window and shows the sign-in screen again, with `notice` if given.
+void returnToSignIn(MainUI *window, AuthDialog &auth, const QString &notice = {}) {
+    auth.reset(notice);
+    auth.show();
+    window->hide();
+    window->deleteLater();
+}
+
 // Signing out ends the session on the server too, so the token can't be used again.
+// Deleting the account has already ended every session, so it only closes the window.
 void connectSignOut(ProfilePage *profile, MainUI *window, AuthDialog &auth,
                     const QString &account) {
     QObject::connect(profile, &ProfilePage::signOutRequested, window, [&auth, window, account] {
         LocalAccounts::signOut(account);
-        auth.reset();
-        auth.show();
-        window->hide();
-        window->deleteLater();
+        returnToSignIn(window, auth);
+    });
+    QObject::connect(profile, &ProfilePage::accountDeleted, window, [&auth, window] {
+        returnToSignIn(window, auth, QObject::tr("Your account was deleted."));
     });
 }
 
