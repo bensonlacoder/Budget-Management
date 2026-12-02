@@ -45,11 +45,13 @@ it (in Qt Creator: Projects > Run > Environment).
 1. Push this branch to GitHub.
 2. In Render, choose **New > Blueprint** and pick the repository. Render reads
    `render.yaml` from the repository root.
-3. When it asks for `DATABASE_URL`, paste Neon's connection string, then **Apply**.
+3. When it asks for `DATABASE_URL`, paste Neon's connection string. For
+   `EMAIL_SENDER_URL` and `EMAIL_SENDER_SECRET`, paste the Apps Script URL and its
+   secret (see "Email codes" in the main README). Then **Apply**.
 4. When the deploy finishes, open `https://<your-service>.onrender.com/health`. It
    should show `{"ok":true}`.
-5. Put that address in `ServerClient::DefaultUrl` in `UI/serverclient.h` and rebuild
-   the app.
+5. If the address differs from `ServerClient::DefaultUrl` in `UI/serverclient.h`,
+   put it there and rebuild the app.
 
 The tables are created automatically the first time the server starts.
 

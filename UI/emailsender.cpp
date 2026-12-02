@@ -29,12 +29,16 @@ bool sendWithAppsScript(const QString &email, const QString &code, EmailSender::
         return false;
     }
 
-    const QJsonObject body{
+    QJsonObject body{
         {"email", email},
         {"code", code},
         {"purpose", purpose == EmailSender::Purpose::PasswordReset ? "reset"
                     : purpose == EmailSender::Purpose::SignIn      ? "signin"
                                                                    : "verify"}};
+    const QString key = EmailSender::secret();
+    if (!key.isEmpty()) {
+        body.insert("secret", key);
+    }
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     // Apps Script answers through a redirect to googleusercontent.com.
@@ -84,9 +88,11 @@ QString configPath() {
 
 QUrl url() {
     const QSettings settings(configPath(), QSettings::IniFormat);
-    if (settings.contains("sender/url")) {
-        return QUrl(settings.value("sender/url").toString().trimmed());
-    }
-    return QUrl(QString::fromLatin1(DefaultUrl));
+    return QUrl(settings.value("sender/url").toString().trimmed());
+}
+
+QString secret() {
+    const QSettings settings(configPath(), QSettings::IniFormat);
+    return settings.value("sender/secret").toString().trimmed();
 }
 }

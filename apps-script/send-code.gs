@@ -4,14 +4,15 @@
  * Deploy from a Gmail account used only for this app. Setup steps are in README.md
  * under "Email codes".
  *
- * The web app's URL is public (it is built into the desktop app), so this script holds
- * no shared secret. Instead it only ever sends one fixed message containing a 6-digit
- * code, and limits how often it sends:
+ * Only callers that send the secret in the SENDER_SECRET script property (Project
+ * Settings > Script properties) are served; that is the hosted server. Without that
+ * property, nothing is sent. The URL and secret are kept out of git. As a second line of
+ * defense, the script only ever sends one fixed message containing a 6-digit code, and
+ * limits how often it sends:
  *   - one email per address per minute, and MAX_EMAILS_PER_ADDRESS_PER_HOUR per hour;
  *   - MAX_EMAILS_PER_DAY in total, below Gmail's limit of about 100 a day.
- * The worst anyone else can do with the URL is send a few code emails.
  *
- * Request (POST, JSON): {"email", "code", "purpose": "verify" | "reset" | "signin"}
+ * Request (POST, JSON): {"secret", "email", "code", "purpose": "verify" | "reset" | "signin"}
  * Reply (JSON): {"ok": true} or {"ok": false, "error": "..."}
  */
 
@@ -34,6 +35,11 @@ function doPost(e) {
     body = JSON.parse(e.postData.contents);
   } catch (err) {
     return reply({ ok: false, error: 'bad request' });
+  }
+  // Checked first, so strangers can't use up the email limits either.
+  const secret = PropertiesService.getScriptProperties().getProperty('SENDER_SECRET');
+  if (!secret || !sameText(String(body.secret || ''), secret)) {
+    return reply({ ok: false, error: 'not allowed' });
   }
 
   const email = String(body.email || '').trim();
@@ -82,6 +88,15 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Compares every character, so the time taken doesn't hint at how much matched.
+function sameText(a, b) {
+  let difference = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    difference |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return difference === 0;
 }
 
 // Keeps only today's counter in the script properties.

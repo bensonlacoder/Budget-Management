@@ -8,18 +8,21 @@
 
 // Sends sign-up verification, password reset and two-step sign-in codes by email.
 //
-// The real sender posts to a Google Apps Script web app (apps-script/send-code.gs)
-// that sends the email from the team's Gmail account. Its URL is built in, so the app
-// works on any computer with no setup. The app holds no secret: the Gmail access stays
-// on Google's servers, and the script limits how many emails it sends.
+// Only used without a server. With the hosted server (the default), the server sends
+// the codes, and the sender's URL and secret stay on the server.
 //
-// To use a different deployment, put an INI file at `email-sender.ini` in the app's
-// local data folder, or at the path in DINING_POINTS_EMAIL_CONFIG:
+// The real sender posts to a Google Apps Script web app (apps-script/send-code.gs)
+// that sends the email from the team's Gmail account. Nothing about it is built into
+// the app: the script only sends for callers that know its secret, so both are kept out
+// of the code and out of GitHub. To send codes without a server, put an INI file at
+// `email-sender.ini` in the app's local data folder, or at the path in
+// DINING_POINTS_EMAIL_CONFIG:
 //
 //   [sender]
 //   url=https://script.google.com/macros/s/.../exec
+//   secret=...
 //
-// An empty `url=` turns sending off.
+// With no file, or an empty `url=`, sending is off.
 namespace EmailSender {
 enum class Purpose { Verification, PasswordReset, SignIn };
 
@@ -36,13 +39,13 @@ void setSender(SendFunction sender);
 // Where the real sender looks for an optional settings file.
 QString configPath();
 
-// The web app the real sender posts to: the settings file's url if it has one,
-// otherwise DefaultUrl. Empty when the settings file turns sending off.
+// The web app the real sender posts to, from the settings file. Empty when there is
+// no settings file or it turns sending off.
 QUrl url();
 
-constexpr char DefaultUrl[] =
-    "https://script.google.com/macros/s/AKfycbwhc1UJliteH-c7c6jPYMhDJqEdFRTLVjWoRcuGFTmxC0dbm"
-    "KmYYbCWOfwvs9Z8GvMB5A/exec";
+// The secret the web app checks, from the settings file. Empty when there is none.
+QString secret();
+
 constexpr int TimeoutMs = 15000;
 }
 

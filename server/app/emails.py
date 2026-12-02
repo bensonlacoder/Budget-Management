@@ -30,8 +30,10 @@ def _send_with_apps_script(email: str, code: str, purpose: str) -> bool:
         return False
     try:
         # Apps Script answers through a redirect to googleusercontent.com.
-        reply = httpx.post(url, json={"email": email, "code": code, "purpose": purpose},
-                           follow_redirects=True, timeout=15.0)
+        body = {"email": email, "code": code, "purpose": purpose}
+        if config.EMAIL_SENDER_SECRET:
+            body["secret"] = config.EMAIL_SENDER_SECRET
+        reply = httpx.post(url, json=body, follow_redirects=True, timeout=15.0)
         ok = reply.status_code == 200 and reply.json().get("ok") is True
     except (httpx.HTTPError, ValueError):
         ok = False

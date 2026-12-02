@@ -52,8 +52,8 @@ void setUrlOverride(std::optional<QUrl> url);
 // For tests: replaces how requests are sent. An empty function restores the real one.
 void setTransport(Transport transport);
 
-// Set this to the Render address after deploying, e.g. "https://dining-points.onrender.com".
-constexpr char DefaultUrl[] = "";
+// The team's server on Render. Not a secret: every request still needs a user's token.
+constexpr char DefaultUrl[] = "https://dining-points-server.onrender.com";
 // Render's free plan can take up to a minute to wake a sleeping server.
 constexpr int TimeoutMs = 60000;
 }
