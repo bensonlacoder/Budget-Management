@@ -1,32 +1,63 @@
 # Dining Points Budget Specifications
 
-These are the specifications for our walking skeleton. Each one meets one or
-more requirements in [REQUIREMENTS.md](REQUIREMENTS.md) and is covered by tests
-in `tests/`.
+These specifications describe how the finished application behaves: its
+calculations, validation rules and error messages. Each one lists the
+requirements in [REQUIREMENTS.md](REQUIREMENTS.md) that it meets and the tests that
+check it. Model tests whose name starts with a specification ID (for example
+`SP-03:`) check that specification's numbered test cases directly.
 
-## SP-01: Set the balance
+Test locations:
+
+- `tests/*.cpp`: model classes in `src/` (`Balance`, `Budget`, `Quarter`, `HabitsCsv`).
+- `tests/ui/*.cpp`: the tabs, the sign-in dialog and the account store.
+- `server/tests/*.py`: the hosted server's API and database rules.
+
+See [Traceability](#traceability) at the end for every requirement and its
+specification, and [Changed or removed requirements](#changed-or-removed-requirements)
+for requirements that are no longer in scope.
+
+## SP-01: Balance and starting points
 
 **Requirements:** FR-01, FR-02
 
-The app starts with a balance of 0. Entering an amount and selecting
-**Set balance** replaces the balance with that amount, and the new balance is
-shown as `700.00 points`.
+A new account starts with its dining plan's points for the quarter:
 
-**Test case:** a new `Balance` is 0. After `setBalance(700)`, `getBalance()` is 700.
+| Dining plan | Points |
+| --- | --- |
+| Basic Plan | 2,237 |
+| Preferred Plan | 2,617 |
+| Junior/Senior Plan | 1,536 |
+| Apartment Plan | 336 |
+| Graduate Plan | 336 |
+
+The balance is shown on the Purchases, Plan, Profile and Budget tabs as
+`700.00 points` (two decimal places, US number format). The `Balance` model class
+itself starts at 0 until a value is set; the app always sets it from the saved
+balance.
+
+**Test cases:** a new `Balance` is 0. After `setBalance(700)`, `getBalance()` is 700.
+A new account's balance equals its plan's points.
+
+**Tests:** `tests/balance_happy_case.cpp`, `tests/ui/local_accounts_test.cpp`,
+`server/tests/test_accounts.py` (`test_a_new_account_starts_with_its_plan_points`).
 
 ## SP-02: Add and spend points
 
-**Requirements:** FR-03, FR-04
+**Requirements:** FR-03, FR-04, FR-09
 
 **Add points** increases the balance by the entered amount. **Spend points**
 decreases it by the entered amount. Spending the entire balance is allowed and
 leaves 0. The user can make successive balance changes in the same session;
 each change uses the latest balance. The balance is kept to two decimal places,
 so any balance shown can be spent in full (for example, 0.70 + 0.10 shows 0.80
-and spending 0.80 leaves 0).
+and spending 0.80 leaves 0). After each successful change the amount field clears
+and `Successfully Updated` appears below the buttons.
 
 **Test case:** start at 700, add 50 to get 750, spend 25 to get 725, then spend
 725 to get 0.
+
+**Tests:** `tests/balance_happy_case.cpp`, `tests/ui/balance_test.cpp`,
+`tests/ui/budget_page_test.cpp`.
 
 ## SP-03: Prevent invalid balance changes
 
@@ -35,7 +66,8 @@ and spending 0.80 leaves 0).
 The balance can never go below 0. Spending more than the balance, or using a
 negative amount, is rejected (`Balance` throws `std::invalid_argument`) and the
 balance stays the same. The app shows `Not enough points. Enter an amount no
-greater than your balance.`
+greater than your balance.` Amounts are accepted from 0 to 1,000,000 with two
+decimal places; a blank amount shows an error and changes nothing.
 
 **Test case:** start at 725. `subtract(726)` and `add(-5)` both throw, and the
 balance is still 725.
@@ -50,9 +82,11 @@ insufficient-points message and preserves the displayed balance and both
 recommendations. Spending 70 afterward succeeds, showing 630 points, 8.18 per day,
 and 57.27 for the next 7 days with 77 days remaining.
 
+**Tests:** `tests/balance_edge_case.cpp`, `tests/ui/budget_page_test.cpp`.
+
 ## SP-04: Recommend daily and weekly spending
 
-**Requirements:** FR-05, FR-06, FR-07, FR-08
+**Requirements:** FR-05, FR-06, FR-07, FR-08, FR-16
 
 Remaining days counts today and must be a whole number from 0 to 90, inclusive.
 Zero days means the budgeting period has ended.
@@ -76,6 +110,8 @@ remaining-day count unchanged.
 - Recommendations use the latest balance and update when the balance or days change.
 - When a reserve goal is set (SP-07), "balance" in these rules means the spendable
   points: balance minus the reserve, never below 0.
+- The Plan tab shows the real plan: points left, days left, spendable points, per-day
+  and next-7-days advice, and the projected end-of-quarter balance (SP-07).
 
 **Test case:** with 700 points and 70 days, per day is 10 and next 7 days is 70.
 Change to 3 days: next 7 days becomes 700. Values of 0, 1, and 90 days are accepted.
@@ -91,14 +127,12 @@ Independently, spending 70 from 700 updates them to 9 per day and 63 per week.
 days throws. Constructing with 90 days and updating from 30 to 90 days both
 succeed and produce recommendations based on the new day count.
 
-**Balance UI cases:** starting the sandbox from 0 points and 77 days, verify the
-initial `0.00 points` display. Setting, adding, and spending update the balance and recommendations with
-two decimal places. Setting replaces an existing balance; spending the entire
-balance leaves all three displayed point amounts at zero.
-
 **UI regression test:** enter 91 or 366 days. The app shows the range message,
 retains the previous day count and recommendations, and remains usable. Entering
 90 afterward succeeds and clears the error.
+
+**Tests:** `tests/budget_happy_case.cpp`, `tests/budget_edge_case.cpp`,
+`tests/ui/remaining_days_test.cpp`, `tests/ui/plan_page_test.cpp`.
 
 ## SP-05: Quarter calendar and days remaining
 
@@ -131,6 +165,10 @@ between SCU sources; March 30 is used. The dates live in `src/quarter.cpp`.
 2026-12-12 and 2026-12-20 are breaks before Winter; 2027-06-11 reports that the
 calendar has ended; a correction of 40 on 2026-11-22 gives 40 instead of 20.
 
+**Tests:** `tests/quarter_happy_case.cpp`, `tests/quarter_edge_case.cpp`,
+`tests/ui/profile_page_test.cpp`, `server/tests/test_money.py`
+(`test_days_left_can_be_corrected_and_reset`).
+
 ## SP-06: Budget tab sandbox
 
 **Requirements:** FR-36
@@ -140,11 +178,14 @@ opened, and **Use my real numbers** reloads them. Set, Add, Spend and day
 changes there update only that tab's recommendations; nothing is saved, added to
 history, or shown to friends. The tab is labelled `Sandbox: changes here aren't
 saved`, and it has no Reset days button. Real corrections are made on the
-Profile tab.
+Profile tab (SP-14). If the real numbers can't be loaded, the tab shows
+`Could not load your real numbers. Try again.`
 
 **Test cases:** after Set, Add, Spend and a day change on the Budget tab, the
 saved balance, days correction and history are unchanged. **Use my real
 numbers** restores the real balance and days after sandbox changes.
+
+**Tests:** `tests/ui/budget_page_test.cpp`.
 
 ## SP-07: Reserve goal, spending rate and projection
 
@@ -173,6 +214,10 @@ stays. Spending 600 of the 700 leaves 0 spendable points. With 700 points, 70 da
 a 140-point reserve and a rate of 9 per day, the projection is 70 and the warning
 shows; at 8 per day the projection is 140 and it does not. At 11 per day the
 projection is -70, so the points run out.
+
+**Tests:** `tests/reserve_projection_happy_case.cpp`,
+`tests/reserve_projection_edge_case.cpp`, `tests/ui/plan_page_test.cpp`,
+`tests/ui/spending_history_*.cpp`.
 
 ## SP-08: Dining habits and per-meal suggestions
 
@@ -214,6 +259,10 @@ have 10 campus days and 20 meals; with 400 spendable points that is 20 per meal 
 40 per campus day. 3 days starting on a Saturday have 1 campus day. Habits of all 0,
 or a meal count of 11, give no suggestions or are rejected.
 
+**Tests:** `tests/dining_habits_happy_case.cpp`, `tests/dining_habits_edge_case.cpp`,
+`tests/habits_csv_happy_case.cpp`, `tests/habits_csv_edge_case.cpp`,
+`tests/ui/plan_page_test.cpp`.
+
 ## SP-09: Spending alerts
 
 **Requirements:** FR-41, FR-42
@@ -236,24 +285,69 @@ changes. The banner disappears when the alert stops applying.
 
 **Test cases:** with 695 points left after spending 25 today, no reserve and 72
 days, today's budget is (695 + 25) / 72 = 10 and the over-budget alert applies;
-with 710 left after spending exactly 10, it does not. With 700 points, 70 days and 11 points a day of recent spending, the run-out
-alert applies; at 10 a day it does not. With either alert off, nothing appears.
+with 710 left after spending exactly 10, it does not. With 700 points, 70 days and
+11 points a day of recent spending, the run-out alert applies; at 10 a day it does
+not. With either alert off, nothing appears.
 
-## SP-10: Purchase history and refunds
+**Tests:** `tests/reserve_projection_*.cpp`, `tests/ui/plan_page_test.cpp`,
+`server/tests/test_money.py` (`test_plan_settings_are_checked_and_saved`).
 
-- History shows purchases, refunds, and balance corrections. Date filters are inclusive.
-  A linked refund follows the current location of its original purchase. Standalone
-  refunds and balance corrections appear when the location filter is set to All locations.
+## SP-10: Purchases, refunds and history
+
+**Requirements:** FR-10, FR-11, FR-31, FR-32, FR-33
+
+**Logging a purchase.** The Purchases tab takes a date, a location and the points
+spent. For SCU locations the user can pick a menu item, size or portion and add-ons,
+and the app fills in the name and price; the total can then be adjusted to match the
+receipt. **Enter receipt manually** is used for anything else. Location and item are
+up to 100 characters, the location is required, and the points must be more than 0
+and at most 1,000,000. A purchase that costs more than the saved balance is refused
+with `This purchase costs more points than your saved balance.` Opening hours are
+fetched from the SCU dining site when available; otherwise the tab shows
+`Hours unavailable`.
+
+**Refunds.** **Refund selected purchase** records a full or partial refund linked to
+that purchase; **Log standalone refund** records one without a purchase. Refunds add
+their points back to the balance.
+
+**History.** The history table shows purchases, refunds and balance corrections,
+newest first, with each entry's date, location, item and balance change.
+
+- Date filters are inclusive. A linked refund follows the current location of its
+  original purchase. Standalone refunds and balance corrections appear when the
+  location filter is set to All locations. **Clear filters** shows everything again.
 - During a quarter listed in the calendar, purchase date controls allow dates from the
   first day of classes through today. Outside a listed quarter they allow dates through
   today. Editing a purchase from an earlier quarter keeps its date allowed.
+- **Edit selected** changes a purchase's date, location, item or points, or a
+  refund's date, points or note. Balance corrections can't be edited or removed
+  there; Edit and Remove are disabled while one is selected.
 - A linked refund can't be dated before its purchase, and a purchase can't be moved to
-  a date after one of its refunds.
-- Removing a purchase also removes all its linked refunds. The balance increases by
-  the unrefunded part of the purchase. Removing a refund on its own deducts the points it
-  returned. Any edit or removal that would make the balance negative is rejected.
+  a date after one of its refunds. The refunds of a purchase can't add up to more than
+  the purchase (`Refunded points cannot exceed the purchase total.`).
+- Removing a purchase or refund asks for confirmation first. Removing a purchase also
+  removes all its linked refunds, and the balance increases by the unrefunded part of
+  the purchase. Removing a refund on its own deducts the points it returned.
+- Any edit or removal that would make the balance negative is rejected with
+  `This change would make your balance negative.` and nothing changes.
 
-## SP-11: Spending and budget comparison
+**Test cases:** filtering by a date range and a location shows only the matching
+purchases and their refunds; an edit that the balance can't afford is refused; a
+refund for more than the rest of its purchase is refused; a refund can't be dated
+before its purchase; removing a purchase returns only its unrefunded points.
+
+**Tests:** `tests/ui/purchase_history_test.cpp`, `tests/ui/purchase_menu_test.cpp`,
+`tests/ui/scumenu_test.cpp`, `tests/ui/local_accounts_test.cpp`,
+`server/tests/test_money.py`.
+
+## SP-11: Spending charts and budget comparison
+
+**Requirements:** FR-12, FR-13, FR-14
+
+The Charts tab has a **From** and **Through** date and a **Daily** or **Weekly**
+choice. It shows a bar chart of actual net spending per period with the budget as a
+dashed line, a comparison table (Period, Actual, Budget, Difference) and a table of
+net points per location.
 
 - Location totals and the daily and weekly charts use transactions dated within the
   selected range. Purchases add to spending, refunds reduce spending on the refund date,
@@ -270,3 +364,183 @@ alert applies; at 10 a day it does not. With either alert off, nothing appears.
 - Weeks run Monday through Sunday. A week's budget is the sum of the daily budgets of
   its days inside the selected range, so a partial week at either end counts only
   those days. Date ranges end today at the latest.
+- The Difference column reads `On budget`, `X over` or `X under`.
+- A start date after the end date shows `Choose a start date on or before the end
+  date.` A range with no transactions shows `No spending or refunds in this date range.`
+
+**Test cases:** a day's budget is the one it had at its start, and spending more
+today changes no past budget; refunds and lowering corrections count in net
+spending; weeks are keyed by their Monday; both end dates are included; a reserve
+above a day's balance gives that day a budget of 0; days over, under and on budget
+are labelled correctly.
+
+**Tests:** `tests/ui/spending_history_happy_case.cpp`,
+`tests/ui/spending_history_edge_case.cpp`, `tests/ui/charts_page_test.cpp`.
+
+## SP-12: Accounts, sign-in and email verification
+
+**Requirements:** FR-17, FR-18, FR-19, FR-46
+
+- **Create an account** takes an email address, a display name (1 to 32
+  characters), a dining plan and a password of at least 8 characters, entered
+  twice. Emails are compared without regard to case and must look like
+  `name@domain.tld`.
+- The app emails a 6-digit code. The account can't be used until the code is
+  entered. **Resend code** sends a new code and cancels the old one. Codes expire
+  after 15 minutes, and 5 wrong tries cancel a code.
+- Signing in before verifying sends a new code first. If the code can't be emailed,
+  the sign-up is undone and the app shows `Couldn't send the code. Wait a minute,
+  then try again.`
+- A wrong email and a wrong password give the same message, `Incorrect email or
+  password.`, so the app doesn't reveal which emails have accounts.
+- Repeated password guesses are rate limited; the app then shows `Too many tries.
+  Wait 15 minutes, then try again.`
+- **Sign out** on the Profile tab ends the session and returns to the sign-in screen.
+  The signed-in account's email is shown on the Profile tab.
+
+**Test cases:** creating an account sends a code, and the account works once the
+code is entered; signing in before verifying sends a code first; a code is
+cancelled after five wrong tries; a sign-up whose code can't be sent is undone; a
+verified email can't be used for a second account; unknown email and wrong password
+look the same.
+
+**Tests:** `tests/ui/auth_dialog_test.cpp`, `tests/ui/local_accounts_test.cpp`,
+`tests/ui/remote_accounts_test.cpp`, `server/tests/test_accounts.py`,
+`server/tests/test_security.py`.
+
+## SP-13: Passwords and two-step sign-in
+
+**Requirements:** FR-21, FR-48
+
+- **Change password** on the Profile tab needs the current password and the new
+  one twice (at least 8 characters). Changing it signs out every other device.
+- **Forgot password?** on the sign-in screen emails a 6-digit code (same rules as
+  SP-12). Entering the code and a new password sets it and signs out every device.
+- **Two-step sign-in** on the Profile tab is off by default. While it is on, signing
+  in also needs a 6-digit code emailed after the password. The code can be resent,
+  works once, and follows the same expiry and attempt limits. If the setting can't
+  be saved, the check box goes back to its previous state.
+
+**Test cases:** mismatched new passwords are refused; a reset signs out everywhere;
+two-step sign-in asks for a code after the password; a sign-in code that can't be
+sent keeps the user on the sign-in screen.
+
+**Tests:** `tests/ui/auth_dialog_test.cpp`, `tests/ui/profile_page_test.cpp`,
+`server/tests/test_accounts.py`, `server/tests/test_security.py`.
+
+## SP-14: Profile, balance corrections and last updated
+
+**Requirements:** FR-05, FR-15, FR-19, FR-20, FR-47
+
+The Profile tab shows the account's display name, email, friend ID, dining plan,
+points left and when the balance was last updated.
+
+- **Save profile** changes the display name (1 to 32 characters) and email. An email
+  already used by another account is refused.
+- **Correct balance** sets the real balance to an amount, or adds or subtracts one
+  (0 to 1,000,000). Each correction is saved as a history entry dated today and
+  shown as `Balance correction`. A correction that lowers the balance counts as
+  unlogged spending (SP-07, SP-11). A correction that would make the balance negative
+  is refused. A correction that changes nothing adds no entry.
+- **Correct days** and **Reset days** work as described in SP-05.
+- **Last updated** shows the date and time of the most recent saved change to the
+  balance (a purchase, refund, edit, removal or correction), or `Not yet` for a new
+  account.
+
+**Test cases:** Set, Add and Subtract each add a history entry and update the
+balance; subtracting more than the balance is refused; an invalid display name or
+email is refused and the profile keeps its old values.
+
+**Tests:** `tests/ui/profile_page_test.cpp`, `tests/ui/profile_text_test.cpp`,
+`server/tests/test_accounts.py`, `server/tests/test_money.py`.
+
+## SP-15: Friends
+
+**Requirements:** FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-30
+
+- Each account has a 12-character friend ID, shown on the Friends and Profile tabs
+  with a **Copy ID** button. IDs are matched without regard to case or surrounding
+  spaces.
+- **Send request** sends a request to an exact friend ID. Sent requests are listed
+  as waiting until the other person accepts or declines.
+- Incoming requests can be accepted or declined. Once accepted, both people see each
+  other's display name, friend ID and balance, and nothing else: no email, history or
+  sign-in details.
+- **Remove friend** asks for confirmation, then ends the friendship for both people.
+  Either person can send a new request afterwards.
+- Errors: a blank ID (`Enter a friend ID.`), an unknown ID, the user's own ID
+  (`Enter someone else's friend ID.`), an existing friend (`You are already
+  friends.`), a request already sent (`Your friend request is already pending.`) and a
+  request the other person already sent (`This person has already sent you a
+  request.`).
+
+**Test cases:** a friend's balance is visible only after the request is accepted;
+requests to unknown or own IDs are refused; removing a friend ends it for both, and
+either can send a new request.
+
+**Tests:** `tests/ui/friends_page_test.cpp`, `tests/ui/local_accounts_test.cpp`,
+`server/tests/test_friends.py`.
+
+## SP-16: Data storage and persistence
+
+**Requirements:** FR-23
+
+- All data (accounts, balances, purchases, refunds, corrections, plan settings,
+  alert choices and friends) is saved as soon as it changes and is still there after
+  the app is closed and reopened.
+- By default the app uses the hosted server: a FastAPI web API on Render with a
+  PostgreSQL database on Neon. The app never connects to the database itself. Without
+  a server address the app uses a local SQLite file instead, with the same tables
+  except `sessions`. See [er-diagram.png](er-diagram.png).
+- Points are stored as whole hundredths (cents) so totals are exact. The database
+  refuses negative balances and purchases or refunds of 0 or less.
+- Passwords, email codes and sign-in tokens are stored only as salted hashes.
+- A change that is refused (for example, one that would make the balance negative)
+  saves nothing: each change runs in one database transaction.
+- Every server request for a user's data needs that user's sign-in token, and the
+  account always comes from the token, never from the request.
+
+**Test cases:** reopening the account store returns every saved value; a refused
+change leaves the database unchanged; every `/me` route refuses a missing or made-up
+token; the account comes from the token, not the request.
+
+**Tests:** `tests/ui/local_accounts_test.cpp`, `tests/ui/remote_accounts_test.cpp`,
+`server/tests/test_security.py`, `server/tests/test_money.py`.
+
+## Traceability
+
+| Requirement | Specification |
+| --- | --- |
+| FR-01, FR-02 | SP-01 |
+| FR-03, FR-04, FR-09 | SP-02 |
+| FR-05 | SP-04, SP-05, SP-14 |
+| FR-06, FR-07, FR-16 | SP-04 |
+| FR-08 | SP-03, SP-04 |
+| FR-10, FR-11, FR-31, FR-32, FR-33 | SP-10 |
+| FR-12, FR-13, FR-14 | SP-11 |
+| FR-15, FR-20, FR-47 | SP-14 |
+| FR-17, FR-18, FR-19, FR-46 | SP-12 |
+| FR-21, FR-48 | SP-13 |
+| FR-22 | SP-05 |
+| FR-23 | SP-16 |
+| FR-24 to FR-30 | SP-15 |
+| FR-36 | SP-06 |
+| FR-37, FR-43 | SP-07 |
+| FR-38, FR-40 | SP-08 |
+| FR-39 | SP-05, SP-07, SP-08 |
+| FR-41, FR-42 | SP-09 |
+
+## Changed or removed requirements
+
+These requirements were in earlier versions of [REQUIREMENTS.md](REQUIREMENTS.md)
+and are no longer in scope. Their IDs are not reused.
+
+- **FR-34 and FR-35 (connect a dining card and import transactions automatically):**
+  removed. SCU's card system has no public API, and we were not authorized to connect
+  to it. Our usability tests confirmed that typing in every purchase was tedious, so
+  we addressed that instead with the SCU menu picker on the Purchases tab (SP-10),
+  which fills in the item, size, add-ons and price from the location's menu.
+- **FR-44 and FR-45 (find meals at or below a point limit, and save menu sections):**
+  built, then removed when the menu bar was replaced by tabs. Looking up items and
+  their prices is now part of logging a purchase: the SCU menu picker on the
+  Purchases tab (SP-10) lists each location's items, sizes, add-ons and prices.

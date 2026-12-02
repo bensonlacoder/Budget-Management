@@ -1,25 +1,40 @@
 ﻿# Project Dining Budget
 
-Project Dining Budget is a desktop application designed to help Santa Clara University students manage their dining points responsibly and efficiently. The application provides budgeting tools, purchase tracking, spending analysis, and personalized recommendations to help students plan their dining expenses throughout the academic quarter.
+Project Dining Budget is a desktop app that helps Santa Clara University students
+spend their dining points evenly across the quarter. Students log purchases (picking
+items from SCU menus so prices fill in), see how much they can spend per day, per
+week and per meal, get alerts when they overspend or are on track to run out, compare
+their actual spending with their budget in charts, and see friends' balances.
 
-The application includes email-based account authentication, purchase and refund history, daily and weekly budget calculations, spending charts, dining-habit recommendations, reserve goals, spending alerts, and a friends system. User data is stored in a hosted PostgreSQL database, with local SQLite storage also supported.
+The app is built with Qt 6 (C++17). Accounts and data are stored in PostgreSQL through
+a hosted server ([server/](server/README.md)), so they persist across sessions,
+restarts and computers. A local SQLite file is used when no server is set.
 
-See [REQUIREMENTS.md](docs/REQUIREMENTS.md) for its scope and acceptance criteria, and
-[SPECIFICATIONS.md](docs/SPECIFICATIONS.md) for its design, calculations, and validation behavior.
+## Final project documents
 
-## Final Project Documentation
-
-- [User Requirements](docs/REQUIREMENTS.md)
-- [Specifications](docs/SPECIFICATIONS.md)
-- [Final CRC Diagram](docs/crc-final.png)
-- [Final ER Diagram](docs/er-diagram.png)
-- [Demo Video](docs/demo-video.mp4)
+| Document | Link |
+| --- | --- |
+| Demo video | [Watch on Google Drive](https://drive.google.com/file/d/1x84rGdclufPeb64WgM0qBIdMMeqdJQVd/view?usp=sharing) |
+| Proposal | [docs/Proposal.pdf](docs/Proposal.pdf) |
+| Interview summary | [docs/Interview summary.pdf](docs/Interview%20summary.pdf) |
+| User requirements | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) |
+| Specifications | [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md) |
+| CRC diagram | [docs/crc-final.png](docs/crc-final.png) |
+| ER diagram | [docs/er-diagram.png](docs/er-diagram.png) (also [SVG](docs/er-diagram.svg)) |
+| Usability test summary | [docs/Usability Interview Summary.pdf](docs/Usability%20Interview%20Summary.pdf) |
+| Usability test 1 (questions, notes, signatures) | [docs/Usability Testing Interview 1.pdf](docs/Usability%20Testing%20Interview%201.pdf) |
+| Usability test 2 (questions, notes, signatures) | [docs/Usability Testing Interview 2.pdf](docs/Usability%20Testing%20Interview%202.pdf) |
+| Security design | [SECURITY.md](SECURITY.md) |
+| Menu price sources | [docs/dining-menu.md](docs/dining-menu.md) |
 
 ## Run in Qt Creator
 
 1. Open `CMakeLists.txt` or `UI/UI.pro` in Qt Creator.
 2. Select a Qt 6 desktop kit with a matching C++17 compiler.
 3. Click **Run**.
+
+The app connects to the hosted server by default, so no setup is needed to create an
+account and sign in.
 
 ## Build, test, and run from a terminal
 
@@ -64,9 +79,15 @@ ctest --test-dir build --output-on-failure
 
 Adjust the Qt and MinGW paths for other installations. Use the compiler bundled
 with your Qt kit. If an existing `build` directory uses another generator or
-compiler, choose a new build directory in all commands.
+compiler, choose a new build directory in all commands. The UI tests take a few
+minutes because they hash passwords the same way the real app does.
 
-## Use the UI
+## Use the app
+
+The main window has six tabs: **Purchases**, **Budget**, **Plan**, **Charts**,
+**Friends** and **Profile**. Each tab and most buttons have an Alt-key shortcut
+(the underlined letter). Exact rules and messages are in
+[SPECIFICATIONS.md](docs/SPECIFICATIONS.md).
 
 ### Sign in
 
@@ -74,50 +95,91 @@ Create an account with your email address, a display name (up to 32 characters),
 quarter dining plan and a password of at least 8 characters. The app emails you a
 6-digit code; enter it to finish creating the account. Then sign in with your email
 and password; upper and lower case in the email don't matter. Your balance starts at
-the plan's points. Use **Sign out** on the Profile tab to switch accounts.
+the plan's points.
 
 - **Resend code** sends a new code and cancels the old one. Codes expire after 15
   minutes, and 5 wrong tries cancel a code.
 - Signing in before verifying sends a new code first.
 - **Forgot password?** on the sign-in screen emails a code for setting a new password.
-- **Two-step sign-in** on the Profile tab turns on asking for an emailed code after
-  the password at every sign-in. **Resend code** works the same way, and each code signs in once.
-- Sending codes needs the email sender set up; see [Email codes](#email-codes).
+- If two-step sign-in is on (Profile tab), the app also asks for an emailed code after
+  your password. Each code signs in once.
 
 ### Purchases tab
 
-Choose a date (up to today) and a location. For SCU locations, pick a menu item to
-fill in its name and price, choose a size or portion and any add-ons, then adjust the
-total if your receipt differs. Choose **Enter receipt manually** for anything else.
-**Log purchase** deducts the points; **Remove selected purchase** returns them.
-Opening hours are fetched from the SCU dining site when available.
+Log what you buy and review your history.
+
+1. Choose a date (up to today) and a location. Opening hours for SCU locations are
+   fetched from the SCU dining site when available.
+2. For SCU locations, pick a menu item to fill in its name and price, choose a size or
+   portion and any add-ons, then adjust the total if your receipt differs. Choose
+   **Enter receipt manually** for anything else.
+3. Click **Log purchase**. The points are deducted from your balance.
+
+The **Purchase history** table lists purchases, refunds and balance corrections. Use
+**Filter by date** and the location list to narrow it, and **Clear filters** to show
+everything again. Select an entry to:
+
+- **Edit selected**: change its date, location, item or points.
+- **Refund selected purchase**: record a full or partial refund for it.
+- **Remove selected purchase** or **Remove selected refund**: asks first, then returns
+  or deducts the points.
+
+**Log standalone refund** records a refund that isn't for a logged purchase.
+
+### Budget tab (sandbox)
+
+Try out "what if" numbers without changing anything real. The tab starts from your
+real balance and days left every time you open it; nothing you do here is saved,
+added to history or shown to friends.
+
+1. Enter points in **Amount**, then click **Set balance**, **Add points** or
+   **Spend points**. **Successfully Updated** or an error appears below the buttons.
+2. Change **Days left (including today)** (0 to 90). The per-day and next-7-days
+   recommendations update immediately.
+3. Click **Use my real numbers** to start over from your saved balance and days.
+
+To change your real balance or days left, use the Profile tab.
+
+### Plan tab
+
+Your real spending plan.
+
+- **Your spending plan** shows how much you can spend today, over the next 7 days,
+  per meal and per campus day, plus your points left, days left and the projected
+  balance at the end of the quarter based on the last 7 days of spending.
+- **Reserve goal**: points to keep at the end of the quarter. The plan leaves them out,
+  and a warning appears if your recent spending would end below the reserve.
+- **Dining habits**: how many meals you eat on campus each weekday (0 to 10). Changes
+  save immediately. **Upload CSV...** loads them from a file with one `day,meals` line
+  per day.
+- **Alerts**: turn on an alert for spending more than today's budget and one for being
+  on track to run out before the quarter ends. Active alerts appear as a red banner
+  and pop up at most once a day.
+
+### Charts tab
+
+Choose a **From** and **Through** date and **Daily** or **Weekly**. The bar chart shows
+your actual net spending for each period with your budget as a dashed line. Below it,
+a table lists each period's actual spending, budget and how far over or under budget
+you were, and another table shows net points spent at each location.
 
 ### Friends tab
 
-Shows your friend ID. Send a request with a friend's ID; once they accept, each of you
-can see the other's display name and balance. Requests you sent stay listed until
-they're answered, and **Remove friend** ends a friendship for both people.
+Shows your friend ID; **Copy ID** copies it. Enter a friend's ID and click **Send
+request**. Requests you sent stay listed until they're answered. Accept or decline
+incoming requests. Once a request is accepted, each of you sees the other's display
+name and balance (never email or history). **Remove friend** asks first, then ends the
+friendship for both people.
 
-### Budget tab
+### Profile tab
 
-1. Enter your points in **Amount** and click **Set balance**. The initial zero clears
-   when the field receives focus so you can type immediately.
-2. Set **Days left (including today)**. Recommendations update immediately.
-3. Enter a refill or purchase amount, then click **Add points** or **Spend points**.
-4. After a successful balance action, the amount field clears and
-   **Successfully Updated** appears below the buttons. Errors appear in the same
-   place; there are no confirmation popups.
-
-The amount field accepts numbers from 0 to 1,000,000 with two decimal places.
-It has no `points` suffix. Enter a new amount before each action. A blank amount
-or a purchase larger than the balance displays an error and leaves the balance
-unchanged. Remaining days starts at 77, goes down by one each day, and can be set
-from 0 to 90, including today. Entering more than 90 shows an error and keeps the
-previous day count. **Reset days** sets it back to 77. Recommendations are rounded
-down to the nearest hundredth so following them never spends more than the balance.
-
-For example, 700 points over 70 days recommends 10 points per day and 70 per week.
-With fewer than 7 days left, the weekly recommendation equals the remaining balance.
+- **Account**: edit your display name and email, and see your friend ID and plan.
+- **Points**: see your balance and when it was last updated. **Correct balance** sets,
+  adds or subtracts points; each correction appears in history.
+- **Days left**: see the current quarter and days left from the SCU calendar.
+  **Correct days** overrides the count (it still goes down by one each day), and
+  **Reset days** returns to the calendar.
+- **Change password**, turn **Two-step sign-in** on or off, and **Sign out**.
 
 ## Email codes
 
@@ -177,96 +239,134 @@ always use the local file.
 
 ## Scope and limitations
 
-Without a server, accounts are stored in a SQLite database, `budget.sqlite`, in the
-app's local data folder (on Windows, `%LOCALAPPDATA%\DiningPointsBudget`). Passwords
-are stored as salted PBKDF2 hashes, and points are stored as whole cents. Accounts and
-friends then exist only on that computer. Accounts from the earlier `accounts.json` file are **not**
-carried over; create a new account. Only quarter dining plans are offered. Each account's days-left count is
-saved with the date you set it, and at sign-in it is reduced by the days that have
-passed since then (new accounts start at 77). The app does not connect to a real
-dining account. Built-in menu prices are a dated reference (see
-[docs/dining-menu.md](docs/dining-menu.md)).
+- Without a server, accounts are stored in a SQLite database, `budget.sqlite`, in the
+  app's local data folder (on Windows, `%LOCALAPPDATA%\DiningPointsBudget`). Accounts
+  and friends then exist only on that computer.
+- Passwords are stored as salted PBKDF2 hashes, and points are stored as whole cents.
+- Only quarter dining plans are offered.
+- Days left come from SCU's 2026–27 calendar (in `src/quarter.cpp`). After Spring 2027
+  the calendar needs updating; until then the app uses the saved count.
+- The app does not connect to SCU's dining card system, which has no public API, so
+  purchases are logged in the app. Built-in menu prices are a dated reference (see
+  [docs/dining-menu.md](docs/dining-menu.md)).
 
 ## Tests and continuous integration
+
+### Desktop app
 
 ```sh
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-CMake discovers every `tests/*.cpp` file and builds them into `test_build`.
-`tests/test_main.cpp` supplies the doctest entry point. Add other tests as separate
-files without another `DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN` definition. Model tests
-are grouped by class and kind; add new ones to the matching file and put your name
-in an `// Author:` comment above each test you write:
+CMake builds two test programs with [doctest](tests/doctest.h):
 
-| File | Covers |
+- `test_build`: every `tests/*.cpp` file, testing the model classes in `src/`.
+  `tests/test_main.cpp` supplies the entry point.
+- `ui_tests`: every `tests/ui/*.cpp` file, testing the tabs, the sign-in dialog and the
+  account store with a real `QApplication` (offscreen in CTest).
+  `tests/ui/remaining_days_test.cpp` supplies its `main()`.
+
+| Files | Cover |
 | --- | --- |
-| `tests/balance_happy_case.cpp` | Setting, adding and spending valid amounts |
-| `tests/balance_edge_case.cpp` | Zero amounts, rejected amounts, two-decimal rounding |
-| `tests/budget_happy_case.cpp` | Daily and weekly advice for a normal number of days |
-| `tests/budget_edge_case.cpp` | 0 and 90 day limits, fewer than 7 days, rejected day counts, rounding down |
+| `tests/balance_happy_case.cpp`, `tests/balance_edge_case.cpp` | Setting, adding and spending points; rejected amounts; two-decimal rounding |
+| `tests/budget_happy_case.cpp`, `tests/budget_edge_case.cpp` | Daily and weekly advice; 0 and 90 day limits; fewer than 7 days; rounding down |
+| `tests/reserve_projection_*.cpp` | Reserve goal, recent spending rate, end-of-quarter projection, today's budget |
+| `tests/dining_habits_*.cpp` | Campus days and meals left, per-meal and per-day suggestions |
+| `tests/habits_csv_*.cpp` | Reading dining habits from a CSV file, and every way a file can be wrong |
+| `tests/quarter_*.cpp` | SCU quarter dates, days left, breaks between quarters, manual corrections |
+| `tests/ui/auth_dialog_test.cpp` | Sign-up, email codes, sign-in, forgotten password, two-step sign-in |
+| `tests/ui/budget_page_test.cpp`, `tests/ui/balance_test.cpp`, `tests/ui/remaining_days_test.cpp` | Budget tab sandbox |
+| `tests/ui/plan_page_test.cpp` | Plan tab: advice, reserve, habits, CSV upload, alerts |
+| `tests/ui/purchase_history_test.cpp`, `tests/ui/purchase_menu_test.cpp` | Logging, editing, refunding, removing and filtering purchases; menu prices |
+| `tests/ui/spending_history_*.cpp`, `tests/ui/charts_page_test.cpp` | Location totals, past daily budgets, over/under budget comparison |
+| `tests/ui/friends_page_test.cpp` | Friend requests, sent requests, removing friends |
+| `tests/ui/profile_page_test.cpp`, `tests/ui/profile_text_test.cpp` | Profile edits, balance and days corrections, password, two-step sign-in, sign out |
+| `tests/ui/local_accounts_test.cpp` | Every SQLite storage function, with success and failure cases |
+| `tests/ui/remote_accounts_test.cpp` | The app's requests to the hosted server and how it reads the replies |
+| `tests/ui/scumenu_test.cpp` | SCU locations, menu catalog and opening-hours parsing |
+| `tests/ui/app_style_*.cpp`, `tests/ui/shortcuts_test.cpp` | Number and date formats, colors, unique keyboard shortcuts |
 
-Each test case in [SPECIFICATIONS.md](docs/SPECIFICATIONS.md) has a test whose name
-starts with its ID (for example `SP-03:`).
+Model tests whose name starts with a specification ID (for example `SP-03:`) check
+that specification's test cases. Tests that touch saved accounts use
+`TestAccountStore` from `tests/ui/test_account_store.h`, which points the app at a
+temporary database and deletes it afterwards, so your real accounts are never
+modified. Pass `Profile::accountId` (not the email) to storage functions. Add new
+tests to the matching file and put your name in an `// Author:` comment above each
+test you write.
 
-`tests/ui/*.cpp` build into a second binary, `ui_tests`, which runs with a
-`QApplication` (offscreen in CTest). It covers the sign-in dialog, the Budget and
-Purchases tabs, the SQLite account store (every storage function, with success and
-failure cases), and SCU hours parsing.
-`tests/ui/remaining_days_test.cpp` supplies its `main()`. Tests that touch saved
-accounts use `TestAccountStore` from `tests/ui/test_account_store.h`, which points
-the app at a temporary database and deletes it afterwards, so your real accounts are
-never modified. Pass `Profile::accountId` (not the email) to storage functions.
+### Server
 
-`.github/workflows/ci.yml` configures, builds, and runs CTest on Ubuntu for pushes
-and pull requests. Open the repository's **Actions** tab to inspect each run.
-For the individual CI exercise, use a separate branch to push an intentionally
-failing assertion, confirm that test fails in CI, restore the assertion, and push
-again to confirm a passing run. Keep the submitted application branch passing.
+```sh
+cd server
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The server tests (`server/tests/`) cover accounts, email codes, purchases, refunds,
+corrections, plan settings, friends and security (tokens, hashing, rate limits and
+request limits). They use an in-memory SQLite database and a fake email sender.
+
+### Continuous integration
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push and pull
+request. One job builds the app on Ubuntu and runs CTest; the other runs the server
+tests on SQLite and on a real PostgreSQL 16 database. Open the repository's
+**Actions** tab to inspect each run.
 
 ## Database
 
-[docs/er-diagram.png](docs/er-diagram.png) shows every table, column, key and relationship
-(also as [docs/er-diagram.svg](docs/er-diagram.svg), which opens in a browser). It matches
-`SCHEMA` in [server/app/db.py](server/app/db.py); the local SQLite file in
-[UI/localaccounts.cpp](UI/localaccounts.cpp) has the same tables except `sessions`.
+[docs/er-diagram.png](docs/er-diagram.png) shows every table, column, key and
+relationship (also as [docs/er-diagram.svg](docs/er-diagram.svg), which opens in a
+browser). It matches `SCHEMA` in [server/app/db.py](server/app/db.py); the local SQLite
+file in [UI/localaccounts.cpp](UI/localaccounts.cpp) has the same tables except
+`sessions`.
 
 ## Project structure
 
-- `src/balance.h` and `src/balance.cpp`: store points and reject invalid balance changes.
-- `src/budget.h` and `src/budget.cpp`: calculate recommendations from the balance, days
-  left, reserve goal and dining habits, and project the end-of-quarter balance.
-- `src/habitscsv.h` and `src/habitscsv.cpp`: read dining habits from an uploaded CSV file.
-- `UI/planpage.*`: the Plan tab; shows the real advice and saves the reserve goal and
-  dining habits, and raises the spending alerts that are turned on.
-- `UI/mainui.h` and `UI/mainui.cpp`: connect user actions to the models and update the display.
-- `UI/mainui.ui`: define the layout; edit it in Qt Designer.
-- `UI/main.cpp`: show sign-in, then build the main window and its tabs.
-- `UI/authdialog.*`: sign in (with an emailed code when two-step sign-in is on), create
+**Models (`src/`)**: calculations and validation, with no Qt widgets.
+
+- `balance.*`: store points and reject invalid balance changes.
+- `budget.*`: daily, weekly, per-meal and per-campus-day advice from the balance, days
+  left, reserve goal and dining habits; today's budget; the end-of-quarter projection.
+- `quarter.*`: SCU's quarter calendar and days left.
+- `habitscsv.*`: read dining habits from an uploaded CSV file.
+
+**Desktop app (`UI/`)**
+
+- `main.cpp`: show sign-in, then build the main window.
+- `appwindow.*`: build every tab for the signed-in account, keep them showing the real
+  balance, and handle Sign out.
+- `mainui.*` and `mainui.ui`: the main window and the Budget tab sandbox (edit the
+  layout in Qt Designer).
+- `authdialog.*`: sign in (with an emailed code when two-step sign-in is on), create
   an account, verify its email, or reset a password.
-- `UI/emailsender.*`: send codes through the Apps Script web app (`apps-script/`).
-- `UI/localaccounts.*`: all saved data (accounts, balances, purchases, refunds,
+- `purchasespage.*`: log, edit, refund and remove purchases; filter history; show
+  opening hours.
+- `planpage.*`: the Plan tab; real advice, reserve goal, dining habits and alerts.
+- `chartspage.*`: the Charts tab; spending chart, budget comparison and location totals.
+- `friendspage.*`: the Friends tab.
+- `profilepage.*` and `profiletext.*`: the Profile tab and the text it shows.
+- `scumenu.*` and `lunchcatalog.cpp`: SCU locations, menu prices and hours parsing.
+- `historylocations.h`: give linked refunds their purchase's location.
+- `appstyle.*` and `formwidgets.*`: shared formats, colors, theme and form widgets.
+- `localaccounts.*`: all saved data (accounts, balances, purchases, refunds,
   corrections, plan settings, friends). Pages call only these functions and never
   open storage themselves. Each function uses the server when one is set, otherwise
   the local SQLite file.
-- `UI/remoteaccounts.*` and `UI/serverclient.*`: the server versions of those functions,
+- `remoteaccounts.*` and `serverclient.*`: the server versions of those functions,
   and the HTTPS requests they send.
-- `server/`: the hosted server and its tests ([server/README.md](server/README.md)).
+- `emailsender.*`: send codes directly through the Apps Script web app when no
+  server is used.
+
+**Other folders**
+
+- `server/`: the hosted FastAPI server and its tests ([server/README.md](server/README.md)).
+- `apps-script/`: the Google Apps Script that emails codes.
+- `tests/` and `tests/ui/`: the desktop app's tests (see above).
+- `docs/`: the project documents listed at the top of this file.
 - `render.yaml`: how Render deploys the server.
-- `SECURITY.md`: how accounts and data are protected.
-- `UI/purchasespage.*`: log and remove purchases and show opening hours.
-- `UI/scumenu.*` and `UI/lunchcatalog.cpp`: SCU locations, menu prices and hours parsing.
-- `UI/friendspage.*`: the Friends tab; send, accept and view friend requests, see sent requests still
-  waiting for an answer, and remove a friend.
-- `tests/`: exercise the model classes with doctest; `test_main.cpp` supplies the test entry point.
-- `tests/ui/`: exercise the widgets, account store and menu parsing.
-- `.github/workflows/ci.yml`: build and test the project in GitHub Actions.
-- `docs/REQUIREMENTS.md`: documents the final application's user-facing requirements.
-- `docs/SPECIFICATIONS.md`: describes the final application's behavior, calculations, and validation requirements.
-- `docs/crc-final.png`: updated CRC diagram showing classes, responsibilities, and dependencies.
-- `docs/er-diagram.png`: updated ER diagram representing the application's database schema.
-- `docs/demo-video.mp4`: demonstration of the completed application.
+- `.github/workflows/ci.yml`: build and test in GitHub Actions.
 
 `MainUI` owns `Balance` and `Budget`. `Budget` references the same `Balance`, so
 purchases and refills affect the next recommendation. Declare `Balance` first so
