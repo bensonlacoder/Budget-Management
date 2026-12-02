@@ -225,6 +225,13 @@ For the individual CI exercise, use a separate branch to push an intentionally
 failing assertion, confirm that test fails in CI, restore the assertion, and push
 again to confirm a passing run. Keep the submitted application branch passing.
 
+## Database
+
+[docs/er-diagram.png](docs/er-diagram.png) shows every table, column, key and relationship
+(also as [docs/er-diagram.svg](docs/er-diagram.svg), which opens in a browser). It matches
+`SCHEMA` in [server/app/db.py](server/app/db.py); the local SQLite file in
+[UI/localaccounts.cpp](UI/localaccounts.cpp) has the same tables except `sessions`.
+
 ## Project structure
 
 - `src/balance.h` and `src/balance.cpp`: store points and reject invalid balance changes.
