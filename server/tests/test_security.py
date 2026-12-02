@@ -1,6 +1,8 @@
 """Who can do what: tokens, isolation between accounts, rate limits and request limits."""
 
-from app import db
+import pytest
+
+from app import config, db, emails
 from conftest import PASSWORD, sign_up
 
 
@@ -105,3 +107,30 @@ def test_malformed_requests_get_a_plain_error(client):
                            headers={"Content-Type": "application/json"})
     assert response.status_code == 400
     assert response.json() == {"result": "StorageError"}
+
+
+class _FakeReply:
+    status_code = 200
+
+    @staticmethod
+    def json():
+        return {"ok": True}
+
+
+# Author: Nathan Gu
+def test_the_email_sender_gets_the_secret(monkeypatch):
+    sent = []
+    monkeypatch.setattr(emails.httpx, "post", lambda url, json, **_: sent.append(json) or _FakeReply())
+    monkeypatch.setattr(config, "EMAIL_SENDER_URL", "https://script.google.com/macros/s/x/exec")
+    monkeypatch.setattr(config, "EMAIL_SENDER_SECRET", "team-secret")
+    assert emails._send_with_apps_script("a@scu.edu", "123456", "verify")
+    assert sent == [{"email": "a@scu.edu", "code": "123456", "purpose": "verify",
+                     "secret": "team-secret"}]
+
+
+# Author: Nathan Gu
+def test_no_email_is_sent_without_an_https_sender(monkeypatch):
+    monkeypatch.setattr(emails.httpx, "post", lambda *a, **k: pytest.fail("sent anyway"))
+    for url in ["", "http://script.google.com/macros/s/x/exec"]:
+        monkeypatch.setattr(config, "EMAIL_SENDER_URL", url)
+        assert not emails._send_with_apps_script("a@scu.edu", "123456", "verify")

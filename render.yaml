@@ -1,5 +1,6 @@
 # Render Blueprint for the server. In Render: New > Blueprint, pick this repository.
-# Render asks for DATABASE_URL (marked sync: false): paste Neon's connection string.
+# Render asks for each value marked sync: false: DATABASE_URL (Neon's connection
+# string), EMAIL_SENDER_URL and EMAIL_SENDER_SECRET (see README.md, "Email codes").
 services:
   - type: web
     name: dining-points-server
@@ -14,9 +15,11 @@ services:
         value: 3.12.8
       - key: DATABASE_URL
         sync: false
-      # Public already: the same URL is built into UI/emailsender.h.
+      # The email sender's URL and secret stay in Render's dashboard, never in git.
       - key: EMAIL_SENDER_URL
-        value: https://script.google.com/macros/s/AKfycbwhc1UJliteH-c7c6jPYMhDJqEdFRTLVjWoRcuGFTmxC0dbmKmYYbCWOfwvs9Z8GvMB5A/exec
+        sync: false
+      - key: EMAIL_SENDER_SECRET
+        sync: false
       - key: TRUST_PROXY
         value: "1"
       - key: SESSION_HOURS

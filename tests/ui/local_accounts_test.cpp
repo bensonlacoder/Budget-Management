@@ -987,20 +987,21 @@ static QString writeSenderSettings(const QByteArray &contents) {
     return path;
 }
 
-TEST_CASE("The real email sender works without setup and can be pointed elsewhere") {
+TEST_CASE("The real email sender is off without setup and reads its URL and secret") {
     TestAccountStore store;
     const QString path =
         QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
             .filePath("no-such-email-sender.ini");
     qputenv("DINING_POINTS_EMAIL_CONFIG", path.toUtf8());
     CHECK(EmailSender::configPath() == path);
-    // No settings file: the built-in web app, so it works on any computer.
-    CHECK(EmailSender::url() == QUrl(QString::fromLatin1(EmailSender::DefaultUrl)));
-    CHECK(EmailSender::url().scheme() == "https");
-    CHECK(EmailSender::url().host() == "script.google.com");
+    // No settings file: nothing is built in, so sending is off.
+    CHECK(EmailSender::url().isEmpty());
+    CHECK(EmailSender::secret().isEmpty());
 
-    writeSenderSettings("[sender]\nurl=https://script.google.com/macros/s/other/exec\n");
+    writeSenderSettings("[sender]\nurl=https://script.google.com/macros/s/other/exec\n"
+                        "secret= team-secret \n");
     CHECK(EmailSender::url() == QUrl("https://script.google.com/macros/s/other/exec"));
+    CHECK(EmailSender::secret() == "team-secret");
     qunsetenv("DINING_POINTS_EMAIL_CONFIG");
 }
 

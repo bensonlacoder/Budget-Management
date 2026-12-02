@@ -31,6 +31,10 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 # Empty turns sending off: every request for a code then fails with CodeNotSent.
 EMAIL_SENDER_URL = os.environ.get("EMAIL_SENDER_URL", "")
 
+# The shared secret the Apps Script checks (its SENDER_SECRET script property), so only
+# this server can send emails through it. Keep it out of git, like the URL.
+EMAIL_SENDER_SECRET = os.environ.get("EMAIL_SENDER_SECRET", "")
+
 # How long a sign-in lasts before the app has to sign in again.
 SESSION_HOURS = int(os.environ.get("SESSION_HOURS", "12"))
 

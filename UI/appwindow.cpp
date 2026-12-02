@@ -3,6 +3,7 @@
 #include "authdialog.h"
 #include "chartspage.h"
 #include "friendspage.h"
+#include "localaccounts.h"
 #include "mainui.h"
 #include "planpage.h"
 #include "profilepage.h"
@@ -76,8 +77,11 @@ void showAlertsFrom(PlanPage *plan, MainUI *window) {
     });
 }
 
-void connectSignOut(ProfilePage *profile, MainUI *window, AuthDialog &auth) {
-    QObject::connect(profile, &ProfilePage::signOutRequested, window, [&auth, window] {
+// Signing out ends the session on the server too, so the token can't be used again.
+void connectSignOut(ProfilePage *profile, MainUI *window, AuthDialog &auth,
+                    const QString &account) {
+    QObject::connect(profile, &ProfilePage::signOutRequested, window, [&auth, window, account] {
+        LocalAccounts::signOut(account);
         auth.reset();
         auth.show();
         window->hide();
@@ -101,7 +105,7 @@ MainUI *openMainWindow(AuthDialog &auth) {
     const Pages pages = addPages(window, account, auth.profile());
     connectRefreshes(pages);
     showAlertsFrom(pages.plan, window);
-    connectSignOut(pages.profile, window, auth);
+    connectSignOut(pages.profile, window, auth, account);
     fitToScreen(window);
     window->show();
     return window;

@@ -121,16 +121,18 @@ With fewer than 7 days left, the weekly recommendation equals the remaining bala
 
 ## Email codes
 
-The app sends sign-up, password reset and two-step sign-in codes through a Google Apps
-Script web app, [apps-script/send-code.gs](apps-script/send-code.gs), running on a
-Gmail account used only for this app. **Its URL is built into the app**
-(`EmailSender::DefaultUrl` in [UI/emailsender.h](UI/emailsender.h)), so email codes
-work on any computer with internet access and no setup, including a grader's. Tests
-never send email; they use a fake sender.
+The server sends sign-up, password reset and two-step sign-in codes through a Google
+Apps Script web app, [apps-script/send-code.gs](apps-script/send-code.gs), running on a
+Gmail account used only for this app. Email codes work on any computer with internet
+access and no setup, including a grader's, because the app asks the server and the
+server asks the script. Tests never send email; they use a fake sender.
 
-The app holds no secret. The Gmail access stays on Google's servers, and anyone could
-find the URL, so the script protects itself instead:
+The app holds no secret. The script's URL and its shared secret are set only in
+Render's dashboard (`EMAIL_SENDER_URL` and `EMAIL_SENDER_SECRET`), never in the code or
+on GitHub. The script also protects itself:
 
+- It refuses any request without the secret (its `SENDER_SECRET` script property), so
+  only the server can use it.
 - It only ever sends one fixed message containing a 6-digit code.
 - It sends one email per address per minute and at most 5 per address per hour.
 - It sends at most 90 emails a day in total, below Gmail's limit of about 100.
@@ -145,14 +147,19 @@ the code. Wait a minute, then try again."
 2. Signed in as that account, open [script.google.com](https://script.google.com),
    choose **New project**, and replace the contents of `Code.gs` with
    `apps-script/send-code.gs`. Save.
-3. Choose **Deploy > New deployment**, select type **Web app**, set **Execute as** to
+3. Make a long random secret (for example, run
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`). In **Project
+   Settings > Script properties**, add `SENDER_SECRET` with that value.
+4. Choose **Deploy > New deployment**, select type **Web app**, set **Execute as** to
    *Me* and **Who has access** to *Anyone*, then **Deploy**. Google asks you to
    authorize sending email as that account; allow it. Copy the **Web app URL**
-   (it ends in `/exec`). *Anyone* is needed because the desktop app doesn't sign in to
-   Google.
-4. Put the URL in `EmailSender::DefaultUrl`, or, to try it without changing the code,
-   in an `email-sender.ini` file (see [email-sender.example.ini](email-sender.example.ini)).
-5. After editing the script later, use **Deploy > Manage deployments > Edit > New
+   (it ends in `/exec`). *Anyone* is needed because the server doesn't sign in to
+   Google; the secret is what keeps others out.
+5. In Render, open the service's **Environment** and set `EMAIL_SENDER_URL` to the URL
+   and `EMAIL_SENDER_SECRET` to the secret. For a local server, put them in
+   `server/.env`. To send codes from the app without any server, put both in an
+   `email-sender.ini` file (see [email-sender.example.ini](email-sender.example.ini)).
+6. After editing the script later, use **Deploy > Manage deployments > Edit > New
    version** so the URL stays the same.
 
 ## Hosted server

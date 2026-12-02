@@ -32,7 +32,7 @@ password, and the app holds no secret of any kind.
 | **Input checks on the server.** The server checks every rule itself (amounts, dates, lengths, plans) instead of trusting the app. Request bodies over 64 KB are refused. IDs the app puts into URLs may contain only letters, digits and `-`. | `server/app/rules.py`, `server/app/main.py` (`BodySizeLimit`), `UI/remoteaccounts.cpp` (`safeId`) | `test_bad_purchases_are_refused`, `test_huge_requests_are_refused`, "IDs that could change the URL are refused" |
 | **Consistent balances.** Every change locks the account's row first, so two windows changing one balance at once can't overwrite each other. Changes are all-or-nothing transactions. | `server/app/db.py` (`lock_account`, `in_transaction`) | `test_money.py` |
 | **Errors reveal nothing.** Unexpected errors are logged on the server and answered with a plain `StorageError`, never a stack trace. Codes and passwords are never logged. | `server/app/main.py`, `server/app/emails.py` | `test_malformed_requests_get_a_plain_error` |
-| **Least privilege for email.** The Gmail account's access stays on Google's servers. The Apps Script only sends one fixed message and limits itself. | `apps-script/send-code.gs` | — |
+| **Least privilege for email.** The Gmail account's access stays on Google's servers. The Apps Script only serves callers that send its shared secret, which is set only in Render's dashboard, so only the server can send. It only sends one fixed message and limits itself. No email URL or secret is in the app or on GitHub. | `apps-script/send-code.gs`, `server/app/emails.py` | `test_the_email_sender_gets_the_secret` |
 
 ## Known limitations
 

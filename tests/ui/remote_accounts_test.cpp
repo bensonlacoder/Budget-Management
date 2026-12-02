@@ -2,14 +2,24 @@
 // a fake server in place of the network. The server itself is tested in server/tests.
 // Author: Nathan Gu
 
+#include "appwindow.h"
+#include "authdialog.h"
 #include "doctest.h"
 #include "localaccounts.h"
+#include "mainui.h"
+#include "profilepage.h"
 #include "remoteaccounts.h"
 #include "serverclient.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QCoreApplication>
+#include <QLineEdit>
 #include <QList>
+#include <QPointer>
+#include <QPushButton>
+
+#include <algorithm>
 
 using LocalAccounts::Result;
 using ServerClient::Reply;
@@ -42,9 +52,9 @@ struct FakeServer {
     FakeServer(const FakeServer &) = delete;
     FakeServer &operator=(const FakeServer &) = delete;
 
-    // Signs in as account "acct-1" with token "tok-1".
-    LocalAccounts::Profile signIn() {
-        next = {true, 200, {{"result", "Success"}, {"token", "tok-1"},
+    // The server's answer to signing in as account "acct-1", with token "tok-1".
+    static Reply signInReply() {
+        return {true, 200, {{"result", "Success"}, {"token", "tok-1"},
                             {"profile", QJsonObject{{"accountId", "acct-1"},
                                                     {"email", "a@scu.edu"},
                                                     {"displayName", "A"},
@@ -53,6 +63,11 @@ struct FakeServer {
                                                     {"daysCountedOn", QDate::currentDate()
                                                                           .addDays(-2)
                                                                           .toString(Qt::ISODate)}}}}};
+    }
+
+    // Signs in as account "acct-1" with token "tok-1".
+    LocalAccounts::Profile signIn() {
+        next = signInReply();
         LocalAccounts::Profile profile;
         REQUIRE(LocalAccounts::signIn("a@scu.edu", "password1", profile) == Result::Success);
         next = {true, 200, {{"result", "Success"}}};
@@ -112,6 +127,36 @@ TEST_CASE("Signing out tells the server and forgets the token") {
     CHECK(server.requests.last().token == "tok-1");
     LocalAccounts::Profile profile;
     CHECK_FALSE(LocalAccounts::loadProfile("acct-1", profile));
+}
+
+// Author: Nathan Gu
+TEST_CASE("Signing out from the main window ends the session on the server") {
+    FakeServer server;
+    AuthDialog auth;
+    auth.findChild<QLineEdit *>("emailEdit")->setText("a@scu.edu");
+    auth.findChild<QLineEdit *>("passwordEdit")->setText("password1");
+    server.next = FakeServer::signInReply();
+    auth.findChild<QPushButton *>("submitButton")->click();
+    REQUIRE(auth.result() == QDialog::Accepted);
+    server.next = {true, 200, {{"result", "Success"}}};
+
+    QPointer<MainUI> window = openMainWindow(auth);
+    auto *profile = window->findChild<ProfilePage *>();
+    REQUIRE(profile);
+    emit profile->signOutRequested();
+    const auto endsSession = [](const Request &sent) {
+        return sent.method == "DELETE" && sent.path == "/sessions/current" && sent.token == "tok-1";
+    };
+    CHECK(std::any_of(server.requests.cbegin(), server.requests.cend(), endsSession));
+    CHECK(auth.isVisible()); // Back to the sign-in window.
+
+    // The token is gone, so nothing more is sent for that account.
+    const qsizetype sent = server.requests.size();
+    LocalAccounts::Profile loaded;
+    CHECK_FALSE(LocalAccounts::loadProfile("acct-1", loaded));
+    CHECK(server.requests.size() == sent);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    delete window.data();
 }
 
 TEST_CASE("Server replies become the same results as before") {
