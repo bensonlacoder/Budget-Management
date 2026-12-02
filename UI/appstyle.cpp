@@ -74,6 +74,20 @@ constexpr Theme DARK{"#1b1819", "#262223", "#f2eded", "#bdb3b4", "#a9a0a1", "#3a
                      "#575051", "#312c2d", "#3b3536", "#2c2728", "#4a2a30", "#7d7475",
                      "#f0a3ab", "#43333a"};
 
+// A soft, grayish red for buttons that move between screens or resend something, so
+// they never compete with the Cardinal Red main action. Text is 4.5:1 or more on each
+// background.
+struct Subtle {
+    const char *background;
+    const char *hover;
+    const char *pressed;
+    const char *border;
+    const char *text;
+};
+
+constexpr Subtle LIGHT_SUBTLE{"#f2e6e7", "#e9d8da", "#dfcacd", "#dcc6c9", "#6b2f37"};
+constexpr Subtle DARK_SUBTLE{"#3a2b2e", "#453439", "#503e43", "#5c474b", "#f2d6da"};
+
 QPalette palette(const Theme &theme) {
     QPalette palette;
     const auto set = [&palette](QPalette::ColorRole role, const char *color) {
@@ -141,6 +155,15 @@ QPushButton[secondary="true"]:pressed { background: @pressed; }
 QPushButton[secondary="true"]:focus { border: 2px solid @cardinal; }
 QPushButton[secondary="true"]:disabled { background: @window; color: @disabled;
     border-color: @border; }
+/* A soft grayish-red button for moving between screens or resending a code, such as
+   Back to sign in, so it never looks like the main action. */
+QPushButton[subtle="true"] { background: @subtleBackground; color: @subtleText;
+    border: 1px solid @subtleBorder; font-weight: 400; }
+QPushButton[subtle="true"]:hover { background: @subtleHover; }
+QPushButton[subtle="true"]:pressed { background: @subtlePressed; }
+QPushButton[subtle="true"]:focus { border: 2px solid @cardinal; }
+QPushButton[subtle="true"]:disabled { background: @window; color: @disabled;
+    border-color: @border; }
 QPushButton:flat { background: transparent; border: none; color: @link; padding: 6px 4px; }
 QPushButton:flat:hover { text-decoration: underline; }
 
@@ -178,7 +201,11 @@ QToolTip { background: @text; color: @card; border: none; padding: 6px 8px; }
 QFrame#brandPanel { background: @cardinal; }
 QFrame#brandPanel QLabel { color: #ffffff; background: transparent; }
 )");
+    const Subtle &s = &t == &DARK ? DARK_SUBTLE : LIGHT_SUBTLE;
+    // Longer names first, so "@cardinal" doesn't replace part of "@cardinalHover".
     const std::pair<const char *, const char *> colors[] = {
+        {"@subtleBackground", s.background}, {"@subtleHover", s.hover},
+        {"@subtlePressed", s.pressed}, {"@subtleBorder", s.border}, {"@subtleText", s.text},
         {"@cardinalPressed", CARDINAL_PRESSED}, {"@cardinalHover", CARDINAL_HOVER},
         {"@cardinal", CARDINAL}, {"@window", t.window}, {"@card", t.card},
         {"@text", t.text}, {"@muted", t.muted}, {"@border", t.border}, {"@field", t.field},
@@ -288,6 +315,12 @@ QColor accent() {
 void markSecondary(QPushButton *button) {
     button->setProperty("secondary", true);
     // Re-apply the style sheet now that the property it matches on is set.
+    button->style()->unpolish(button);
+    button->style()->polish(button);
+}
+
+void markSubtle(QPushButton *button) {
+    button->setProperty("subtle", true);
     button->style()->unpolish(button);
     button->style()->polish(button);
 }
