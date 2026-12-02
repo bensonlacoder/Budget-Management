@@ -143,7 +143,7 @@ AuthDialog::AuthDialog(QWidget *parent)
     auto *seal = new QLabel(brand);
     seal->setObjectName("brandLogo");
     seal->setPixmap(AppStyle::scuLogo(this, 88, Qt::white));
-    seal->setAccessibleName(tr("Santa Clara University seal"));
+    seal->setAccessibleName(tr("Santa Clara University Seal"));
     auto *appName = new QLabel(tr("Dining Points Budget"), brand);
     appName->setWordWrap(true);
     QFont nameFont = appName->font();
@@ -151,7 +151,7 @@ AuthDialog::AuthDialog(QWidget *parent)
     nameFont.setBold(true);
     appName->setFont(nameFont);
     auto *tagline = new QLabel(
-        tr("Plan your SCU dining points so they last the whole quarter."), brand);
+        tr("Responsibly budget your SCU Dining Points"), brand);
     tagline->setWordWrap(true);
     auto *brandLayout = new QVBoxLayout(brand);
     brandLayout->setContentsMargins(24, 28, 24, 28);
