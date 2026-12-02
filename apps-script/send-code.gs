@@ -75,7 +75,7 @@ function doPost(e) {
 
     const [subject, intro] = message;
     const text = intro + code
-      + '\n\nThe code expires in 15 minutes. If you did not ask for it, ignore this email.';
+      + '\n\nThis code expires in 15 minutes. If you did not request this code, please ignore this message.';
     MailApp.sendEmail({ to: email, subject: subject, body: text, name: 'Dining Points Budget' });
 
     cache.put(recentKey, '1', SECONDS_BETWEEN_EMAILS_TO_ONE_ADDRESS);
