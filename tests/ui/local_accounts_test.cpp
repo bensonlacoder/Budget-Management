@@ -236,7 +236,7 @@ TEST_CASE("Deleting an account removes it and everything saved with it") {
     REQUIRE(LocalAccounts::respondToRequest(bob.accountId, alice.friendId, true) == Result::Success);
     REQUIRE(LocalAccounts::sendRequest(carol.accountId, alice.friendId) == Result::Success);
 
-    REQUIRE(LocalAccounts::deleteAccount(alice.accountId, "correct-horse") == Result::Success);
+    REQUIRE(LocalAccounts::deleteAccount(alice.accountId) == Result::Success);
 
     LocalAccounts::Profile profile;
     CHECK_FALSE(LocalAccounts::loadProfile(alice.accountId, profile));
@@ -262,20 +262,17 @@ TEST_CASE("Deleting an account removes it and everything saved with it") {
 }
 
 // Author: Nathan Gu
-TEST_CASE("An account is deleted only with its password") {
+TEST_CASE("Deleting a missing account, or one twice, changes nothing else") {
     TestAccountStore store;
     const auto alice = createAccount("alice@scu.edu", "Alice");
-    CHECK(LocalAccounts::deleteAccount(alice.accountId, "wrong-password")
-          == Result::IncorrectCredentials);
-    CHECK(LocalAccounts::deleteAccount(alice.accountId, "") == Result::IncorrectCredentials);
-    CHECK(LocalAccounts::deleteAccount("no-such-account", "correct-horse") == Result::StorageError);
+    CHECK(LocalAccounts::deleteAccount("no-such-account") == Result::StorageError);
 
     // Nothing was deleted.
     LocalAccounts::Profile profile;
     CHECK(LocalAccounts::signIn("alice@scu.edu", "correct-horse", profile) == Result::Success);
     // A deleted account can't be deleted twice.
-    REQUIRE(LocalAccounts::deleteAccount(alice.accountId, "correct-horse") == Result::Success);
-    CHECK(LocalAccounts::deleteAccount(alice.accountId, "correct-horse") == Result::StorageError);
+    REQUIRE(LocalAccounts::deleteAccount(alice.accountId) == Result::Success);
+    CHECK(LocalAccounts::deleteAccount(alice.accountId) == Result::StorageError);
 }
 
 TEST_CASE("A damaged saved balance is reported instead of crashing sign-in") {

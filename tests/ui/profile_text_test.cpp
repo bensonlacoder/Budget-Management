@@ -64,10 +64,15 @@ TEST_CASE("Each failed result has its own message") {
     CHECK(ProfileText::passwordError(Result::StorageError)
           == "Could not change your password. Try again.");
 
-    CHECK(ProfileText::deleteAccountError(Result::IncorrectCredentials)
-          == "That password is incorrect. Your account was not deleted.");
-    CHECK(ProfileText::deleteAccountError(Result::TooManyAttempts)
-          == "Too many tries. Wait 15 minutes, then try again.");
-    CHECK(ProfileText::deleteAccountError(Result::StorageError)
-          == "Could not delete your account. Try again.");
+}
+
+// Author: Nathan Gu
+TEST_CASE("Only DELETE ACCOUNT, in capitals, confirms deleting the account") {
+    CHECK(ProfileText::DeletePhrase == "DELETE ACCOUNT");
+    CHECK(ProfileText::confirmsDeletion("DELETE ACCOUNT"));
+    CHECK(ProfileText::confirmsDeletion("  DELETE ACCOUNT\t"));
+    CHECK_FALSE(ProfileText::confirmsDeletion(""));
+    CHECK_FALSE(ProfileText::confirmsDeletion("delete account"));
+    CHECK_FALSE(ProfileText::confirmsDeletion("DELETE  ACCOUNT"));
+    CHECK_FALSE(ProfileText::confirmsDeletion("DELETE ACCOUNT NOW"));
 }

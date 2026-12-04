@@ -30,7 +30,11 @@ QString profileError(LocalAccounts::Result result);
 // `balance` is the balance before the correction, for the InsufficientPoints message.
 QString balanceError(LocalAccounts::Result result, double balance);
 QString passwordError(LocalAccounts::Result result);
-QString deleteAccountError(LocalAccounts::Result result);
+
+// What the user types to confirm deleting the account.
+inline const QString DeletePhrase = QStringLiteral("DELETE ACCOUNT");
+// True if `typed` is exactly DeletePhrase, ignoring spaces before and after it.
+bool confirmsDeletion(const QString &typed);
 
 } // namespace ProfileText
 

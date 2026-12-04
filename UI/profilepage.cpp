@@ -15,7 +15,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSignalBlocker>
@@ -207,15 +206,22 @@ QGroupBox *ProfilePage::buildDeleteSection(QWidget *parent) {
            "friends. This can't be undone."),
         box);
     explanation->setWordWrap(true);
-    deletePassword = FormWidgets::passwordEdit("deletePasswordEdit", box);
-    auto *remove = button(tr("Delete &account"), "deleteAccountButton", box);
+    deleteConfirmation = new QLineEdit(box);
+    deleteConfirmation->setObjectName("deleteConfirmationEdit");
+    deleteConfirmation->setPlaceholderText(ProfileText::DeletePhrase);
+    deleteButton = button(tr("Delete &account"), "deleteAccountButton", box);
+    deleteButton->setEnabled(false); // Until DELETE ACCOUNT is typed.
     deleteMessage = messageLabel("deleteMessage", box);
     form->addRow(explanation);
-    form->addRow(tr("&Your password:"), deletePassword);
-    form->addRow(QString(), FormWidgets::rightAligned(remove));
+    form->addRow(tr("T&ype %1 to confirm:").arg(ProfileText::DeletePhrase), deleteConfirmation);
+    form->addRow(QString(), FormWidgets::rightAligned(deleteButton));
     form->addRow(QString(), deleteMessage);
 
-    connect(remove, &QPushButton::clicked, this, &ProfilePage::deleteAccount);
+    connect(deleteConfirmation, &QLineEdit::textChanged, this, [this](const QString &typed) {
+        deleteButton->setEnabled(ProfileText::confirmsDeletion(typed));
+    });
+    connect(deleteConfirmation, &QLineEdit::returnPressed, this, &ProfilePage::deleteAccount);
+    connect(deleteButton, &QPushButton::clicked, this, &ProfilePage::deleteAccount);
     return box;
 }
 
@@ -384,30 +390,14 @@ void ProfilePage::setTwoStepSignIn(bool on) {
 }
 
 void ProfilePage::deleteAccount() {
-    if (deletePassword->text().isEmpty()) {
-        showMessage(deleteMessage, tr("Enter your password to delete your account."), true);
-        deletePassword->setFocus();
+    if (!ProfileText::confirmsDeletion(deleteConfirmation->text())) {
+        showMessage(deleteMessage,
+                    tr("Type %1 to delete your account.").arg(ProfileText::DeletePhrase), true);
+        deleteConfirmation->setFocus();
         return;
     }
-    QMessageBox confirm(QMessageBox::Warning, tr("Delete account?"),
-                        tr("Delete the account for %1? Your purchase history, plan settings "
-                           "and friends will be deleted too. This can't be undone.")
-                            .arg(profile.email),
-                        QMessageBox::Cancel, this);
-    confirm.setObjectName("confirmDeleteAccount");
-    QPushButton *deleteChoice =
-        confirm.addButton(tr("Delete account"), QMessageBox::DestructiveRole);
-    confirm.setDefaultButton(QMessageBox::Cancel); // Enter alone deletes nothing.
-    confirm.exec();
-    if (confirm.clickedButton() != deleteChoice) {
-        showMessage(deleteMessage, tr("Your account was not deleted."), false);
-        return;
-    }
-
-    const Result result = LocalAccounts::deleteAccount(accountName, deletePassword->text());
-    deletePassword->clear();
-    if (result != Result::Success) {
-        showMessage(deleteMessage, ProfileText::deleteAccountError(result), true);
+    if (LocalAccounts::deleteAccount(accountName) != Result::Success) {
+        showMessage(deleteMessage, tr("Could not delete your account. Try again."), true);
         return;
     }
     emit accountDeleted();

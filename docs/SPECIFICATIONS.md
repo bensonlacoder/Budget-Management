@@ -511,28 +511,26 @@ token; the account comes from the token, not the request.
 
 **Requirements:** FR-49
 
-- The Profile tab's **Delete account** section takes the account's password. With
-  the field empty, the app shows `Enter your password to delete your account.` and
-  asks nothing.
-- The app then asks `Delete the account for <email>? Your purchase history, plan
-  settings and friends will be deleted too. This can't be undone.` Cancel is the
-  default button, so pressing Enter deletes nothing. Choosing Cancel shows `Your
-  account was not deleted.`
-- A wrong password deletes nothing and shows `That password is incorrect. Your
-  account was not deleted.` The password field is cleared after every attempt.
-  Repeated wrong passwords are rate limited on the server, like sign-in (SP-12).
-- When the password is right, the account and every row that belongs to it are
-  deleted in one transaction: purchases, refunds, corrections, plan settings,
-  friendships in both directions, friend requests sent or received, email codes and,
-  on the server, every sign-in session. Friends stop seeing the account at once.
+- The Profile tab's **Delete account** section explains what will be lost and asks the
+  user to type `DELETE ACCOUNT`. The **Delete account** button stays disabled until
+  the field holds exactly that text, in capitals; spaces before or after it are
+  ignored.
+- Pressing Enter in the field with any other text deletes nothing and shows `Type
+  DELETE ACCOUNT to delete your account.`
+- Once confirmed, the account and every row that belongs to it are deleted in one
+  transaction: purchases, refunds, corrections, plan settings, friendships in both
+  directions, friend requests sent or received, email codes and, on the server, every
+  sign-in session. Friends stop seeing the account at once. The server deletes only
+  the account that its sign-in token belongs to.
+- If deleting fails, the app shows `Could not delete your account. Try again.`
 - The window closes and the sign-in screen shows `Your account was deleted.` The email
   address can then be used to create a new account, which starts fresh.
 
-**Test cases:** a wrong or empty password deletes nothing; Cancel deletes nothing;
-after deleting, the account can't sign in, no rows remain for it in any table, its
-friend no longer sees it and a pending request to it is gone; the same email can
-sign up again with the plan's starting points; the server refuses a missing token and
-rate limits password guesses.
+**Test cases:** the button stays disabled for lowercase, partial or other text, and
+Enter with the wrong text deletes nothing; after deleting, the account can't sign in,
+no rows remain for it in any table, its friend no longer sees it and a pending request
+to it is gone; the same email can sign up again with the plan's starting points; the
+server refuses a missing or made-up token and deletes only the token's own account.
 
 **Tests:** `tests/ui/local_accounts_test.cpp`, `tests/ui/profile_page_test.cpp`,
 `tests/ui/profile_text_test.cpp`, `tests/ui/remote_accounts_test.cpp`,
