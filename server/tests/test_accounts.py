@@ -119,8 +119,8 @@ def test_profile_changes_keep_emails_unique(client, mailbox, alice, bob):
 
 # ---- Deleting an account ----
 
-def delete(client, headers, password):
-    return client.post("/me/delete", headers=headers, json={"password": password})
+def delete(client, headers):
+    return client.post("/me/delete", headers=headers)
 
 
 # Author: Nathan Gu
@@ -135,7 +135,7 @@ def test_deleting_an_account_removes_it_and_everything_saved_with_it(client, mai
     assert client.post("/me/friends/requests", headers=bob_headers,
                        json={"friendId": profile["friendId"]}).json()["result"] == "Success"
 
-    assert delete(client, headers, PASSWORD).json()["result"] == "Success"
+    assert delete(client, headers).json()["result"] == "Success"
 
     # Signed out everywhere, and the password no longer signs in.
     assert client.get("/me", headers=headers).status_code == 401
@@ -161,35 +161,25 @@ def test_deleting_an_account_ends_its_friendships(client, alice, bob):
                 json={"friendId": profile["friendId"], "accept": True})
     assert len(client.get("/me/friends", headers=bob_headers).json()["friends"]["accepted"]) == 1
 
-    assert delete(client, headers, PASSWORD).json()["result"] == "Success"
+    assert delete(client, headers).json()["result"] == "Success"
     assert client.get("/me/friends", headers=bob_headers).json()["friends"]["accepted"] == []
 
 
 # Author: Nathan Gu
-def test_deleting_an_account_needs_the_right_password(client, alice):
+def test_deleting_an_account_needs_a_token(client, alice):
     headers, _ = alice
-    assert delete(client, headers, "wrong-password").json()["result"] == "IncorrectCredentials"
-    assert delete(client, headers, "").json()["result"] == "IncorrectCredentials"
-    assert client.post("/me/delete", headers=headers, json={}).json()["result"] \
-        == "IncorrectCredentials"
+    assert client.post("/me/delete").status_code == 401
+    assert client.post("/me/delete", headers={"Authorization": "Bearer made-up"}).status_code \
+        == 401
     # Nothing was deleted.
     assert client.get("/me", headers=headers).json()["result"] == "Success"
 
 
 # Author: Nathan Gu
-def test_deleting_an_account_needs_a_token(client, alice):
-    assert client.post("/me/delete", json={"password": PASSWORD}).status_code == 401
-    assert client.post("/me/delete", headers={"Authorization": "Bearer made-up"},
-                       json={"password": PASSWORD}).status_code == 401
-
-
-# Author: Nathan Gu
-def test_password_guesses_to_delete_an_account_are_rate_limited(client, alice):
+def test_deleting_only_removes_the_signed_in_account(client, alice, bob):
     headers, _ = alice
-    for _ in range(10):
-        assert delete(client, headers, "wrong-password").json()["result"] \
-            == "IncorrectCredentials"
-    refused = delete(client, headers, PASSWORD)
-    assert refused.status_code == 429
-    assert refused.json()["result"] == "TooManyAttempts"
-    assert client.get("/me", headers=headers).json()["result"] == "Success"
+    bob_headers, bob_profile = bob
+    # A body naming another account is ignored: the token decides whose account it is.
+    assert client.post("/me/delete", headers=headers,
+                       json={"account": bob_profile["accountId"]}).json()["result"] == "Success"
+    assert client.get("/me", headers=bob_headers).json()["result"] == "Success"

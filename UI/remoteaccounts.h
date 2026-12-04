@@ -30,7 +30,7 @@ Result updateProfile(const QString &account, const QString &displayName, const Q
 Result changePassword(const QString &account, const QString &currentPassword,
                       const QString &newPassword);
 // On success the account's token is forgotten too, since the server has ended it.
-Result deleteAccount(const QString &account, const QString &password);
+Result deleteAccount(const QString &account);
 
 bool saveBalance(const QString &account, double previous, double next);
 Result correctBalance(const QString &account, CorrectionMode mode, double amount,

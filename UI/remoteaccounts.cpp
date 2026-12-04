@@ -234,10 +234,8 @@ Result changePassword(const QString &account, const QString &currentPassword,
                                 {"newPassword", newPassword}}));
 }
 
-Result deleteAccount(const QString &account, const QString &password) {
-    // POST, because the app's DELETE requests carry no body.
-    const Result result =
-        resultOf(forAccount(account, "POST", "/me/delete", {{"password", password}}));
+Result deleteAccount(const QString &account) {
+    const Result result = resultOf(forAccount(account, "POST", "/me/delete"));
     if (result == Result::Success) {
         tokens().remove(account);
     }

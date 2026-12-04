@@ -171,26 +171,21 @@ TEST_CASE("Signing out from the main window ends the session on the server") {
 }
 
 // Author: Nathan Gu
-TEST_CASE("Deleting an account sends the password and forgets the token only on success") {
+TEST_CASE("Deleting an account sends only the token and forgets it only on success") {
     FakeServer server;
     server.signIn();
 
-    server.next = {true, 200, {{"result", "IncorrectCredentials"}}};
-    CHECK(LocalAccounts::deleteAccount("acct-1", "wrong-password")
-          == Result::IncorrectCredentials);
+    server.next = {true, 500, {{"result", "StorageError"}}};
+    CHECK(LocalAccounts::deleteAccount("acct-1") == Result::StorageError);
     const Request &sent = server.requests.last();
     CHECK(sent.method == "POST");
     CHECK(sent.path == "/me/delete");
     CHECK(sent.token == "tok-1");
-    CHECK(sent.body.value("password").toString() == "wrong-password");
-    CHECK_FALSE(sent.body.contains("account"));
+    CHECK(sent.body.isEmpty()); // The token says whose account it is.
 
-    server.next = {true, 429, {{"result", "TooManyAttempts"}}};
-    CHECK(LocalAccounts::deleteAccount("acct-1", "password1") == Result::TooManyAttempts);
-
-    // Still signed in after a refusal, so the user can try again.
+    // Still signed in after a failure, so the user can try again.
     server.next = {true, 200, {{"result", "Success"}}};
-    REQUIRE(LocalAccounts::deleteAccount("acct-1", "password1") == Result::Success);
+    REQUIRE(LocalAccounts::deleteAccount("acct-1") == Result::Success);
     // The token is gone, so nothing more is sent for that account.
     const qsizetype count = server.requests.size();
     LocalAccounts::Profile profile;

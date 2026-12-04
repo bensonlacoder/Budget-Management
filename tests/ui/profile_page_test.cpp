@@ -286,52 +286,43 @@ TEST_CASE("Sign out on the Profile tab asks the window to sign out") {
 }
 
 // Author: Nathan Gu
-TEST_CASE("Deleting the account needs the password and asks first") {
+TEST_CASE("Deleting the account needs DELETE ACCOUNT typed exactly") {
     TestAccountStore store;
     const auto created = store.createVerified("leaving@scu.edu", "Leaving");
     ProfilePage page(created.accountId);
     ProfileUi ui{page};
     QSignalSpy deleted(&page, &ProfilePage::accountDeleted);
-    auto *password = ui.find<QLineEdit>("deletePasswordEdit");
-    CHECK(password->echoMode() == QLineEdit::Password);
+    auto *typed = ui.find<QLineEdit>("deleteConfirmationEdit");
+    auto *remove = ui.find<QPushButton>("deleteAccountButton");
 
-    // No password: nothing is asked or deleted.
-    ui.click("deleteAccountButton");
-    CHECK(ui.text("deleteMessage") == "Enter your password to delete your account.");
+    // The button stays off until the phrase matches.
+    CHECK_FALSE(remove->isEnabled());
+    for (const char *wrong : {"delete account", "DELETE", "DELETE ACCOUNTS", "my password"}) {
+        CAPTURE(wrong);
+        typed->setText(wrong);
+        CHECK_FALSE(remove->isEnabled());
+    }
 
-    // Cancel keeps the account.
-    QString question;
-    password->setText("correct-horse");
-    answerConfirmation("Cancel", question);
-    ui.click("deleteAccountButton");
-    CHECK(question
-          == "Delete the account for leaving@scu.edu? Your purchase history, plan settings "
-             "and friends will be deleted too. This can't be undone.");
-    CHECK(ui.text("deleteMessage") == "Your account was not deleted.");
+    // Enter with the wrong text deletes nothing and says what to type.
+    typed->setText("delete account");
+    emit typed->returnPressed();
+    CHECK(ui.text("deleteMessage") == "Type DELETE ACCOUNT to delete your account.");
     CHECK(deleted.isEmpty());
     CHECK(saved(created.accountId).email == "leaving@scu.edu");
 
-    // A wrong password is refused, and the field is cleared.
-    password->setText("wrong-password");
-    answerConfirmation("Delete account", question);
-    ui.click("deleteAccountButton");
-    CHECK(ui.text("deleteMessage") == "That password is incorrect. Your account was not deleted.");
-    CHECK(password->text().isEmpty());
-    CHECK(deleted.isEmpty());
-    CHECK(saved(created.accountId).email == "leaving@scu.edu");
+    typed->setText("  DELETE ACCOUNT ");
+    CHECK(remove->isEnabled());
 }
 
 // Author: Nathan Gu
-TEST_CASE("Deleting the account with the right password removes it and signs out") {
+TEST_CASE("Typing DELETE ACCOUNT and clicking the button removes the account") {
     TestAccountStore store;
     const auto created = store.createVerified("leaving@scu.edu", "Leaving");
     ProfilePage page(created.accountId);
     ProfileUi ui{page};
     QSignalSpy deleted(&page, &ProfilePage::accountDeleted);
 
-    ui.find<QLineEdit>("deletePasswordEdit")->setText("correct-horse");
-    QString question;
-    answerConfirmation("Delete account", question);
+    ui.find<QLineEdit>("deleteConfirmationEdit")->setText("DELETE ACCOUNT");
     ui.click("deleteAccountButton");
 
     CHECK(deleted.size() == 1);

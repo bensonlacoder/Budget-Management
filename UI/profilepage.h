@@ -101,7 +101,8 @@ private:
     QCheckBox *twoStepSignIn;
     QLabel *signInMessage;
 
-    QLineEdit *deletePassword;
+    QLineEdit *deleteConfirmation;
+    QPushButton *deleteButton;
     QLabel *deleteMessage;
 };
 

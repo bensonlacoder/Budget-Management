@@ -285,16 +285,10 @@ def change_password(body: PasswordBody, session: SignedIn, request: Request):
                                           body.newPassword, session.token))
 
 
-class DeleteAccountBody(BaseModel):
-    password: Text
-
-
 @app.post("/me/delete")
-def delete_account(body: DeleteAccountBody, session: SignedIn, request: Request):
-    # POST, not DELETE, because the app's DELETE requests carry no body.
-    if not password_attempt_allowed(request, session.account):
-        return too_many()
-    return reply(accounts.delete_account(session.account, body.password))
+def delete_account(session: SignedIn):
+    # The app asks the user to type DELETE ACCOUNT first; the token says whose account.
+    return reply(accounts.delete_account(session.account))
 
 
 class TwoStepBody(BaseModel):
